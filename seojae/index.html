@@ -211,7 +211,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <li><b>왼쪽 벽</b> 한 줄 벽</li>
     <li><b>오른쪽 탁자</b> 소원 책상</li>
     <li><b>맨 위 문</b> 토요일 줌 모임</li>
-    <li id="xLeg" hidden><b>🎄</b> 크리스마스 창 (12월 1~24일)</li>
+    <li id="xLeg" hidden><b>열람실 가운데 트리</b> 25분을 마치면 오늘의 장식과 메시지를 달아요 (12월 1~24일)</li>
   </ul>
   <p class="foot">이름표가 금빛인 망토는 닉네임으로 들어온 책미사 회원, 흐린 망토는 책 속 인물이에요. 이름 없이 들어오면 내 기록은 이 기기에만 남아요. 소원과 촛불은 이 기기에만 저장돼요.<br><a href="https://chaekmisa.com" target="_blank" rel="noopener">책미사 독서모임</a> · <a href="https://world.chaekmisa.com/" target="_blank" rel="noopener">책미사 너머</a></p>
 </div>
@@ -264,7 +264,6 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <h2>25분 다 읽었어요</h2>
     <p id="doneBook"></p>
     <p class="donen" id="doneN" hidden></p>
-    <div class="xhang" id="dXmas" hidden><label for="dXmsg" id="dXl"></label><div class="r"><input id="dXmsg" maxlength="40" autocomplete="off"><button class="btn solid" id="dXgo" type="button">메시지 달기</button></div><p class="st" id="dXst"></p></div>
     <textarea id="doneLine" maxlength="120" placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)"></textarea>
     <div class="row"><button class="btn" id="skip" type="button">그냥 일어나기</button><button class="btn solid" id="post" type="button">한 줄 벽에 붙이기</button></div>
   </div>
@@ -294,10 +293,28 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
   </div>
 </div>
 
+<div class="veil" id="vAsk" hidden role="dialog" aria-modal="true" aria-labelledby="aT">
+  <div class="card">
+    <h2 id="aT">🎄 트리에 장식을 걸겠습니까?</h2>
+    <p id="aBody"></p>
+    <div class="row"><button class="btn" id="aNo" type="button">다음에</button><button class="btn solid" id="aYes" type="button">예, 트리로 가기</button></div>
+  </div>
+</div>
+<div class="veil" id="vHang" hidden role="dialog" aria-modal="true" aria-labelledby="hT">
+  <div class="card">
+    <h2 id="hT">🎄 서재 가운데 트리</h2>
+    <canvas id="hOrn" width="16" height="16" style="width:64px;height:64px;image-rendering:pixelated;margin:0 auto" aria-hidden="true"></canvas>
+    <p id="hBody"></p>
+    <input id="hMsg" maxlength="40" autocomplete="off" placeholder="예: 함께 읽어서 따뜻했어요" aria-label="장식에 남길 메시지 (40자)">
+    <p class="xsm" id="hSt" style="color:var(--lamp)"></p>
+    <div class="row"><button class="btn" id="hNo" type="button">그만두기</button><button class="btn solid" id="hGo" type="button">장식 달기</button></div>
+    <button class="btn" id="hAll" type="button" style="align-self:center">🎄 크리스마스 창 보기</button>
+  </div>
+</div>
 <div class="veil" id="vXmas" hidden role="dialog" aria-modal="true" aria-labelledby="xT">
   <div class="card wide">
     <h2 id="xT">🎄 크리스마스 창</h2>
-    <p>12월 1일부터 24일까지 서재 복도의 창이 하루에 하나씩 열려요. 그날 25분을 마친 회원은 그 창의 장식을 자기 트리에 걸고, 메시지를 달 수 있어요. 창 안 숫자는 그날 25분을 마친 회원 수예요.</p>
+    <p>12월 1일부터 24일까지 창이 하루에 하나씩 열려요. 그날 25분을 마친 회원은 서재 가운데 트리에 그 창의 장식을 달고 메시지를 남길 수 있어요. 창 안 숫자는 그날 25분을 마친 회원 수예요.</p>
     <canvas id="xcv" width="1280" height="840" style="max-width:100%" aria-label="크리스마스 창 스물네 개. 창을 누르면 아래에 그날 이야기가 나와요"></canvas>
     <div class="xrow">
       <div><p id="xPick"></p><div class="notes" id="xNotes"></div></div>
@@ -375,6 +392,9 @@ const shelfBook={}; // 복도 서가 한 칸 = 책 한 권
 for(let i=0;i<7;i++){shelfBook["12,"+(16+i)]=i;shelfBook["19,"+(16+i)]=7+i}
 // 11/27 모임 전 서재 별: 모임 날까지 7일 안이면 그 모임 책이 입구 쪽 왼쪽 서가(12,22)에 금빛으로. 들고 25분 = 그 모임 카드에 별(바인더)
 const KD=t=>new Date(t+9*3600e3).toISOString().slice(0,10);
+// 12/8 크리스마스 트리: 12월이면 열람실 한가운데(가로 14~15, 세로 7~8)에. 둘레에 서면 '트리에 장식 달기'
+const TREE_ON=KD(Date.now()).slice(5,7)==="12";
+if(TREE_ON)for(const[x,y]of[[14,7],[15,7],[14,8],[15,8]])G[y][x]="X";
 const MEET=(()=>{const today=KD(Date.now()),u=(window.SEOJAE_UP||[]).filter(x=>x.d>=today).sort((a,b)=>a.d<b.d?-1:1)[0];if(!u)return null;
   const days=Math.round((Date.parse(u.d)-Date.parse(today))/864e5);if(days>7)return null;
   let i=BOOKS.findIndex(b=>b.t===u.t);if(i<0){BOOKS.push({t:u.t,c:"#e8b04e",who:[]});i=BOOKS.length-1}
@@ -435,7 +455,7 @@ function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devic
 window.addEventListener("resize",resize);
 function drawTile(x,y,t){
   const X=x*T,Y=y*T;
-  if(t==="."||t==="c"||t==="E"){ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T)}
+  if(t==="."||t==="c"||t==="E"||t==="X"){ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T)}
   if(t==="E"){ctx.fillStyle="#4a3524";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#2a1d14";ctx.fillRect(X,Y,T,2)}
   if(t==="c"){ctx.fillStyle="#2a1e16";ctx.fillRect(X+4,Y+5,8,8);ctx.fillStyle="#4c3526";ctx.fillRect(X+4,Y+4,8,3)}
   if(t==="o"){ctx.fillStyle=(x+y)%2?"#1b2427":"#182124";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(X+1,Y+1,6,6)}
@@ -448,6 +468,13 @@ function drawTile(x,y,t){
       ctx.fillStyle="#3a2a1c";ctx.fillRect(X+4,Y+5,4,6);ctx.fillStyle=d.by?"#f0b45c":"#5b5549";ctx.fillRect(X+24,Y+4,4,5);ctx.fillStyle="#2d2418";ctx.fillRect(X+25,Y+9,2,2)}}
 }
 function drawCandles(now){[[26.4,6.4],[27.0,6.3],[27.6,6.5],[26.6,7.2],[27.4,7.1]].forEach(([cx,cy],i)=>{const X=cx*T,Y=cy*T;ctx.fillStyle="#efe6cf";ctx.fillRect(X-1,Y-2,2,4);ctx.fillStyle=i<lit()?"#f6c46a":"#59544a";ctx.fillRect(X-1,Y-4+(Math.sin(now/180+i)>.6?0:.4),2,2)})}
+function drawRoomTree(){const cx=15*T,by=9*T-2;
+  ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.ellipse(cx,by+1,15,3.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#5e4026";ctx.fillRect(cx-3,by-7,6,7);ctx.fillStyle="#8a3030";ctx.fillRect(cx-7,by-3,14,4);ctx.fillStyle="#b83c3c";ctx.fillRect(cx-7,by-3,14,1);
+  [[by-36,by-22,3,13],[by-26,by-13,6,21],[by-17,by-6,9,29]].forEach(([y0,y1,w0,w1])=>{for(let y=y0;y<y1;y++){const w=Math.round(w0+(w1-w0)*(y-y0)/(y1-y0));ctx.fillStyle="#3f5737";ctx.fillRect(cx-(w>>1),y,w,1);ctx.fillStyle="#5f7a4e";ctx.fillRect(cx-(w>>1),y,Math.max(1,w/3|0),1)}});
+  const n=treeCount(),cols=["#f6c46a","#b83c3c","#ece4d1","#8fa3a3","#94506e","#e8b04e"];
+  for(let i=0;i<Math.min(n,60);i++){const r=rng(i*7919+13)(),r2=rng(i*104729+7)();const yy=Math.round(by-33+r*26),half=Math.max(1,Math.round((3+(yy-(by-36))*0.85)/2)-2),xx=Math.round(cx-half+r2*half*2);ctx.fillStyle=cols[i%cols.length];ctx.fillRect(xx,yy,2,2)}
+  ctx.fillStyle="#f6c46a";ctx.fillRect(cx-1,by-41,2,6);ctx.fillRect(cx-3,by-39,6,2);ctx.fillStyle="#fff1c4";ctx.fillRect(cx-.5,by-39,1,2)}
 function lit(){return Math.min(5,1+wishes.filter(w=>w.l||w.mine).length)}
 function cloak(fx,fy,o){
   const bob=o.walk?-Math.abs(Math.sin(o.phase))*1.3:0, y0=fy+bob, d=o.dir||1, sw=o.walk?Math.sin(o.phase)*1.2:0;
@@ -468,6 +495,7 @@ function lightSources(now){
   npcs.forEach(n=>{if(n.state!=="sit")L.push({x:(n.x+n.dir*.4)*T,y:(n.y-.3)*T,r:42*fl,a:.8})});
   L.push({x:27*T,y:6.8*T,r:(26+lit()*7)*fl,a:.9});
   L.push({x:16*T,y:2.2*T,r:46,a:.8});
+  if(TREE_ON)L.push({x:15*T,y:7.6*T,r:58,a:.85});   // 트리 불빛(깜박임 없음)
   [[15.9,17],[15.9,21],[15.9,24.6]].forEach(([x,y])=>L.push({x:x*T,y:y*T,r:40,a:.55}));
   [[4,3],[27,3],[3,13],[28,13],[16,9],[9,7],[23,11]].forEach(([x,y])=>L.push({x:x*T,y:y*T,r:70,a:.32}));
   L.push({x:2.4*T,y:7.5*T,r:40,a:.5});
@@ -483,6 +511,7 @@ function render(now){
   drawCandles(now);
   const ents=npcs.map(n=>({y:n.y,f:()=>cloak(n.x*T,n.y*T,{dir:n.dir,phase:n.phase,walk:n.state!=="sit"&&n.path.length>0,sit:n.state==="sit",tint:n.tint,real:n.real})}));
   if(player.active)ents.push({y:player.y,f:()=>cloak(player.x*T,player.y*T,{dir:player.dir,phase:player.phase,walk:player.path.length>0||moving,sit:!!player.sitting,tint:"#121b1f",me:true})});
+  if(TREE_ON)ents.push({y:8.95,f:drawRoomTree});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
   // 어둠과 빛
   dctx.setTransform(1,0,0,1,0,0);dctx.globalCompositeOperation="source-over";dctx.fillStyle="rgba(3,7,10,.9)";dctx.fillRect(0,0,dark.width,dark.height);
@@ -564,17 +593,18 @@ function bye(){leaving=false;player.active=false;player.path=[];
   $("byeSum").textContent=parts.length?"오늘 밤 "+parts.join(", ")+".":"오늘은 서재를 둘러보고 가요.";
   $("byeName").textContent=me.n;$("byeBinder").href="/binder/"+(nick?"?who="+encodeURIComponent(nick):"");$("byeBinder").onclick=()=>ev("바인더로 감");$("whoPill").textContent="문 밖";$("vBye").hidden=false;tick("서재 문을 닫고 나왔어요.")}
 function finish(){$("doneN").hidden=true;const cb=player.carry;if(API&&nick)setTimeout(()=>fetchMe().then(m=>{if(m&&m.total&&!$("vDone").hidden){const pc=MEET&&cb===MEET.t?prepCount(m.reads):0;
-  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAfterDone();$("vDone").hidden=false;$("doneLine").focus()}
+  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;$("vDone").hidden=false;$("doneLine").focus()}
 $("standUp").onclick=()=>{api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
-$("post").onclick=()=>{const v=$("doneLine").value.trim();$("vDone").hidden=true;const b=player.carry||"내 책";stand();
+$("post").onclick=()=>{const v=$("doneLine").value.trim();$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
   if(v){sess.lines++;if(API&&nick){pendingLines.unshift({x:v,n:nick+" ("+me.n+")",b,mine:true});api("/line",{x:v,book:b}).then(()=>setTimeout(poll,500))}else{wall.unshift({x:v,n:me.n,b,mine:true});save()}ev("한 줄 남김");tick("한 줄을 들고 왼쪽 한 줄 벽으로 가서 붙였어요.");goTo(2,7,()=>{openWall()})}else tick("자리에서 일어났어요.")};
-$("skip").onclick=()=>{$("vDone").hidden=true;stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
+$("skip").onclick=()=>{$("vDone").hidden=true;stand();tick("자리에서 일어났어요. 등이 꺼졌어요.");setTimeout(askTree,300)};
 
 function nearAction(){
   if(!player.active||player.sitting)return null;
   const px=Math.floor(player.x),py=Math.floor(player.y);
   const d=deskByChair(px,py);if(d&&!d.by)return{l:"이 책상에 앉기",f:()=>sitAt(d)};
   if(py===2&&(px===15||px===16))return{l:"줌 모임 문 열기",f:openZoom};
+  if(TREE_ON&&((py===9&&(px===14||px===15))||(py===6&&(px===14||px===15))||((py===7||py===8)&&px===13)))return{l:canHang()?"🎄 트리에 장식 달기":"🎄 트리 보기",f:treeAct};
   if(px===2&&py>=4&&py<=11)return{l:"한 줄 벽 보기",f:openWall};
   if(px>=25&&px<=28&&py>=5&&py<=8)return{l:"소원 책상 보기",f:openWish};
   if(px===13&&shelfBook["12,"+py]!==undefined)return book(shelfBook["12,"+py]);
@@ -589,6 +619,7 @@ function refreshAct(){const a=nearAction(),b=$("act");if(!a){if(!b.hidden){b.hid
 
 cv.addEventListener("pointerdown",e=>{if(!player.active||player.sitting||leaving)return;const r=cv.getBoundingClientRect();const wx=(cam.x-vw/2/S+(e.clientX-r.left)/S)/T,wy=(cam.y-vh/2/S+(e.clientY-r.top)/S)/T;const tx=Math.floor(wx),ty=Math.floor(wy),t=tileAt(tx,ty);
   if(t==="D"||t==="c"){const d=t==="D"?deskAtTile(tx,ty):deskByChair(tx,ty);if(d.by){tick(d.by==="me"?"내 책상이에요.":`${d.by.n}님이 『${d.by.b}』을(를) 읽고 있어요.`);return}goTo(d.x,d.y+1,()=>sitAt(d));return}
+  if(t==="X"){goTo(tx,9,treeAct);return}
   if(t==="Z"){goTo(tx,2,openZoom);return}
   if(t==="W"){goTo(2,ty,openWall);return}
   if(t==="K"){goTo(tx<27?25:28,ty,openWish);return}
@@ -743,8 +774,8 @@ const xCanHang=()=>{const d=xDay();return d>=1&&d<=24};
 let XD=null,xSel=null,xTagSel=null;
 const xk=d=>KD(Date.now()).slice(0,4)+"-12-"+String(d).padStart(2,"0");
 const xReaders=d=>XD?XD.reads.filter(o=>o.day===xk(d)).map(o=>o.who):[];
-function xNotes(d){if(!XD)return[];const m=new Map();XD.orn.filter(o=>o.day===xk(d)).forEach(o=>m.set(o.who,o));return[...m.values()]}
-const xMine=d=>!!nick&&xReaders(d).includes(nick);
+function xNotes(d){if(!XD)return[];const m=new Map();XD.orn.filter(o=>o.day===xk(d)&&o.x).forEach(o=>m.set(o.who,o));return[...m.values()]}
+const xMine=d=>!!nick&&xHungBy(d,nick);
 const xTag=d=>xNotes(d).find(o=>o.who===nick);
 function xLoad(){if(!API)return Promise.resolve(null);return fetch(API+"/xmas").then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.reads)){XD=j;return j}return null}).catch(()=>null)}
 // 폰처럼 좁으면 4칸×6줄(글자가 덜 작아짐), 넓으면 6칸×4줄
@@ -785,20 +816,37 @@ function xShowTag(d){xTagSel=d;const box=$("xTag");box.innerHTML="";const o=xTag
 function xSide(){const td=xDay(),on=!!nick&&!!API;
   if(!on){$("xCnt").textContent="내 트리";xTree();$("xHint").textContent="책미사 닉네임으로 들어오면 25분을 마칠 때마다 그날 장식이 내 트리에 걸려요.";$("xHang").hidden=true;return}
   const n=xTree();$("xCnt").textContent=`${nick}님 트리 · 장식 ${n} / 24`;
-  $("xHint").textContent=n?"장식을 누르면 걸 때 단 메시지가 보여요.":`아직 장식이 없어요. 오늘 25분을 마치면 '${XO[Math.max(1,Math.min(24,td))-1][0]}'부터 걸려요.`;
-  const can=xCanHang()&&xMine(td);$("xHang").hidden=!can;if(can){const nm=XO[td-1][0];$("xMl").textContent=xTag(td)?`오늘 '${nm}'에 단 메시지 바꾸기 (40자)`:`오늘 '${nm}'을 걸었어요. 어떤 메시지와 함께 걸까요? (40자)`;$("xMsg").placeholder="예: 함께 읽어서 따뜻했어요";$("xSt").textContent=""}}
+  $("xHint").textContent=n?"장식을 누르면 달 때 남긴 메시지가 보여요.":"아직 장식이 없어요. 25분을 마치고 서재 가운데 트리에 오늘의 장식을 달아 보세요.";
+  $("xHang").hidden=true;if(canHang())$("xHint").textContent=`오늘 장식을 아직 안 달았어요. 서재 가운데 트리 앞에서 '${XO[td-1][0]}'을 달 수 있어요.`}
 function openXmas(){ev("크리스마스 창 엶");$("vXmas").hidden=false;$("xPick").textContent="불러오는 중…";$("xNotes").innerHTML="";$("xTag").innerHTML="";xTagSel=null;xDraw();xSide();
   xLoad().then(j=>{if(!j){$("xPick").textContent="창을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";return}xPick(Math.max(1,xOpenDay())-1);xSide()})}
 function xPost(v,st,after){st.textContent="거는 중…";api("/orn",{x:v}).then(r=>{if(r&&r.ok){ev("장식 메시지");st.textContent="트리에 걸었어요 🎄";xLoad().then(()=>{if(after)after()})}else st.textContent=(r&&r.error)||"걸지 못했어요. 잠시 뒤 다시 해 주세요."})}
 $("xGo").onclick=()=>{const v=$("xMsg").value.trim();if(!v)return;xPost(v,$("xSt"),()=>{$("xMsg").value="";xPick(xDay()-1);xSide();xShowTag(xDay());$("xSt").textContent="트리에 걸었어요 🎄"})};
 $("xMsg").addEventListener("keydown",e=>{if(e.key==="Enter")$("xGo").click()});
-$("dXgo").onclick=()=>{const v=$("dXmsg").value.trim();if(!v)return;xPost(v,$("dXst"),()=>{$("dXmsg").value=""})};
-$("dXmsg").addEventListener("keydown",e=>{if(e.key==="Enter")$("dXgo").click()});
-function xAfterDone(){const box=$("dXmas");box.hidden=true;if(!xCanHang()||!API||!nick)return;const nm=XO[xDay()-1][0];
-  $("dXl").textContent=`🎄 오늘의 장식 '${nm}'이 내 트리에 걸려요. 어떤 메시지와 함께 걸까요? (쓰고 싶을 때만)`;$("dXmsg").value="";$("dXmsg").placeholder="예: 함께 읽어서 따뜻했어요";$("dXst").textContent="";box.hidden=false}
 $("xcv").addEventListener("click",e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*XLW,y=(e.clientY-r.top)/r.height*XLH;for(let i=0;i<24;i++){if(x>=XX(i)-8&&x<=XX(i)+XW+8&&y>=XY(i)-6&&y<=XY(i)+XH+10){xPick(i);return}}});
 $("xtree").addEventListener("click",e=>{if(!nick)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*160,y=(e.clientY-r.top)/r.height*190;let best=null,bd=144;for(let d=1;d<=24;d++){if(!xMine(d))continue;const[ox,oy]=XTP[d-1],dd=(ox-x)**2+(oy-y)**2;if(dd<bd){bd=dd;best=d}}if(best)xShowTag(best)});
 if(API&&xMonth()){$("xmasBtn").hidden=false;$("xLeg").hidden=false;document.querySelectorAll("[data-xmas]").forEach(b=>b.hidden=false)}
+// 트리가 서재에 온 날(12/8) 전에 25분을 마친 날은 저절로 걸어 둠. 그 뒤로는 트리 앞에서 '장식 달기'를 해야 걸림
+const XSTART=8;let xAsk=false,xHungToday=false;
+const xHungBy=(d,w)=>!!XD&&(XD.orn.some(o=>o.day===xk(d)&&o.who===w)||(d<XSTART&&XD.reads.some(o=>o.day===xk(d)&&o.who===w)));
+function treeCount(){if(!XD)return 0;const s=new Set();XD.orn.forEach(o=>s.add(o.day+"|"+o.who));XD.reads.forEach(o=>{if(+o.day.slice(8)<XSTART)s.add(o.day+"|"+o.who)});return s.size}
+function canHang(){const d=xDay();if(!xCanHang()||!API||!nick)return false;if(xHungToday||xHungBy(d,nick))return false;return sess.done>0||xReaders(d).includes(nick)}
+function askTree(){if(!xAsk)return;xAsk=false;if(!canHang())return;const nm=XO[xDay()-1][0];$("aBody").textContent=`오늘 25분을 마쳐서, 서재 가운데 트리에 오늘의 장식 '${nm}'을 걸 수 있어요.`;$("vAsk").hidden=false;$("aYes").focus()}
+$("aNo").onclick=()=>{$("vAsk").hidden=true;tick("트리 장식은 오늘 밤 안에 언제든 열람실 가운데 트리 앞에서 달 수 있어요.")};
+$("aYes").onclick=()=>{$("vAsk").hidden=true;tick("등불을 들고 서재 가운데 트리로 걸어가는 중…");goTo(14,9,()=>{player.dir=1;openHang()})};
+function openHang(){const d=xDay(),di=Math.max(1,Math.min(24,d||1))-1,nm=XO[di][0],c=$("hOrn").getContext("2d");c.clearRect(0,0,16,16);xPx(c,XO[di][1],4,4,1);
+  $("hSt").textContent="";$("hMsg").value="";const ok=canHang();$("hMsg").hidden=!ok;$("hGo").hidden=!ok;$("hNo").textContent=ok?"그만두기":"닫기";
+  $("hBody").textContent=ok?`오늘의 장식 '${nm}'을 달고 메시지를 남기겠습니까? (메시지는 40자, 비워 두어도 돼요)`:(!nick||!API?"책미사 닉네임으로 들어와 25분을 마치면 그날 장식을 이 트리에 달 수 있어요.":!xCanHang()?"트리 장식은 12월 1일부터 24일까지 달 수 있어요.":(xHungToday||xHungBy(d,nick))?"오늘 장식은 이미 달았어요. 내일 25분을 마치면 또 하나.":`오늘 25분을 마치면 '${nm}'을 이 트리에 달 수 있어요.`);
+  $("vHang").hidden=false;(ok?$("hMsg"):$("hNo")).focus()}
+function treeAct(){if(!XD)xLoad().then(openHang);else openHang()}
+$("hNo").onclick=()=>{$("vHang").hidden=true};
+$("hAll").onclick=()=>{$("vHang").hidden=true;openXmas()};
+$("hGo").onclick=()=>{const v=$("hMsg").value.trim(),nm=XO[xDay()-1][0];$("hGo").disabled=true;$("hSt").textContent="다는 중…";
+  api("/orn",{x:v}).then(r=>{$("hGo").disabled=false;if(r&&r.ok){xHungToday=true;ev("트리 장식 달기");if(v)ev("장식 메시지");$("vHang").hidden=true;tick(`서재 가운데 트리에 '${nm}'을 달았어요.`+(v?" 메시지도 함께 걸렸어요.":""));xLoad()}else $("hSt").textContent=(r&&r.error)||"달지 못했어요. 잠시 뒤 다시 해 주세요."})};
+$("hMsg").addEventListener("keydown",e=>{if(e.key==="Enter")$("hGo").click()});
+// 한 줄 벽에서 물러나면 트리 물어보기
+$("vWall").querySelector("[data-close]").addEventListener("click",()=>setTimeout(askTree,200));
+if(TREE_ON&&API)xLoad();
 $("xmasBtn").onclick=openXmas;document.querySelectorAll("[data-xmas]").forEach(b=>b.onclick=openXmas);
    // 내 기록은 위에 겹쳐 열고, 닫으면 원래 창으로
 poll();
