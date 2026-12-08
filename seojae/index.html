@@ -185,7 +185,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
   <div class="stage" id="stage">
     <div id="vRooms" hidden style="position:fixed;inset:0;z-index:40;background:#0b1114;display:flex;flex-direction:column">
       <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #24343a"><button id="roomsBack" type="button" style="font:600 15px 'IBM Plex Sans KR',sans-serif;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #f0b45c;background:#f0b45c;color:#1d1408;cursor:pointer">◀ 서재 복도로 돌아가기</button><span style="color:#8fa3a3;font:14px 'IBM Plex Sans KR',sans-serif">방들 복도</span></div>
-      <iframe id="roomsF" title="방들 복도와 내 방" style="flex:1;border:0;width:100%"></iframe></div>
+      </div>
     <canvas id="cv" aria-label="위에서 내려다본 밤의 서재. 누른 곳으로 걸어가요."></canvas>
     <div class="hud-top">
       <div class="hud-l"><button class="pill" id="whoPill" type="button" title="내 기록">문 앞</button><button class="pill out" id="outBtn" type="button" hidden>나가기</button><button class="pill xm" id="xmasBtn" type="button" hidden aria-label="크리스마스 창">🎄</button></div>
@@ -641,8 +641,9 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".v
 function openWall(){const box=$("notes");box.innerHTML="";wallList().forEach(o=>{const e=document.createElement("div");e.className="note"+(o.mine?" mine":"");e.textContent=o.x;const by=document.createElement("span");by.className="by";by.textContent=`${o.n} · ${o.b==="내 책"?"자기 책":"『"+o.b+"』"}${o.mine?" · 내가 남김":""}`;e.appendChild(by);box.appendChild(e)});$("vWall").hidden=false}
 function drawWishes(){const w=$("wishes");w.innerHTML="";wishes.forEach(o=>{const row=document.createElement("div");row.className="wish";const p=document.createElement("p");p.textContent=o.x;const sm=document.createElement("small");sm.textContent=o.n;p.appendChild(sm);const c=document.createElement("button");c.type="button";c.className="candle"+(o.l?" lit":"");c.innerHTML=`<span class="f"></span>${o.c}`;c.setAttribute("aria-label","촛불 켜기, 지금 "+o.c+"개");c.onclick=()=>{o.l=!o.l;o.c+=o.l?1:-1;save();drawWishes()};row.append(p,c);w.appendChild(row)})}
 function openWish(){drawWishes();$("vWish").hidden=false}
-function openRooms(){const f=$("roomsF");f.src="rooms/index.html?embed=1&me="+encodeURIComponent(nick||"");$("vRooms").hidden=false;ev("방들 문 엶");$("roomsBack").focus()}
-function closeRooms(){$("vRooms").hidden=true;$("roomsF").src="about:blank";tick("방들 복도에서 서재 복도로 돌아왔어요.")}
+// 12/9 고침: iframe 주소를 바꾸면 '뒤로 가기' 기록이 쌓여 '그냥 나가기'(history.back)가 서재를 못 나감 → 열 때마다 빈 iframe을 붙이고 location.replace로 열어(기록 안 남음) 닫을 때 떼어 냄
+function openRooms(){const old=$("roomsF");if(old)old.remove();const f=document.createElement("iframe");f.id="roomsF";f.title="방들 복도와 내 방";f.style.cssText="flex:1;border:0;width:100%";$("vRooms").appendChild(f);f.contentWindow.location.replace("rooms/index.html?embed=1&me="+encodeURIComponent(nick||""));$("vRooms").hidden=false;ev("방들 문 엶");$("roomsBack").focus()}
+function closeRooms(){$("vRooms").hidden=true;const f=$("roomsF");if(f)f.remove();tick("방들 복도에서 서재 복도로 돌아왔어요.")}
 function openZoom(){$("vZoom").hidden=false;ev("줌 문 엶")}
 $("wishform").addEventListener("submit",e=>{e.preventDefault();const v=$("wishin").value.trim();if(!v)return;wishes.unshift({x:v,n:me.n,c:0,l:false,mine:true});ev("소원 올림");$("wishin").value="";save();drawWishes();tick("소원을 탁자에 올렸어요. 촛불이 하나 더 밝아졌어요.")});
 function tick(m){$("ticker").innerHTML=m}
