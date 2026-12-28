@@ -186,6 +186,9 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <div id="vRooms" hidden style="position:fixed;inset:0;z-index:40;background:#0b1114;display:flex;flex-direction:column">
       <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #24343a"><button id="roomsBack" type="button" style="font:600 15px 'IBM Plex Sans KR',sans-serif;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #f0b45c;background:#f0b45c;color:#1d1408;cursor:pointer">◀ 서재 복도로 돌아가기</button><span style="color:#8fa3a3;font:14px 'IBM Plex Sans KR',sans-serif">방들 복도</span></div>
       </div>
+    <div id="vHan" hidden style="position:fixed;inset:0;z-index:40;background:#0b1114;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #24343a"><button id="hanBack" type="button" style="font:600 15px 'IBM Plex Sans KR',sans-serif;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #f0b45c;background:#f0b45c;color:#1d1408;cursor:pointer">◀ 서재 복도로 돌아가기</button><span style="color:#8fa3a3;font:14px 'IBM Plex Sans KR',sans-serif">한책읽기 방</span></div>
+      </div>
     <canvas id="cv" aria-label="위에서 내려다본 밤의 서재. 누른 곳으로 걸어가요."></canvas>
     <div class="hud-top">
       <div class="hud-l"><button class="pill" id="whoPill" type="button" title="내 기록">문 앞</button><button class="pill out" id="outBtn" type="button" hidden>나가기</button><button class="pill xm" id="xmasBtn" type="button" hidden aria-label="크리스마스 창">🎄</button></div>
@@ -215,6 +218,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <li><b>오른쪽 탁자</b> 소원 책상</li>
     <li><b>맨 위 문</b> 토요일 줌 모임</li>
     <li><b>복도 오른쪽 문</b> 방들 복도, 내 방</li>
+    <li><b>복도 왼쪽 문</b> 한책읽기 방(그날 범위 한 줄)</li>
     <li id="xLeg" hidden><b>열람실 가운데 트리</b> 25분을 마치면 오늘의 장식과 메시지를 달아요 (12월 1~24일)</li>
   </ul>
   <p class="foot">이름표가 금빛인 망토는 닉네임으로 들어온 책미사 회원, 흐린 망토는 책 속 인물이에요. 이름 없이 들어오면 내 기록은 이 기기에만 남아요. 소원과 촛불은 이 기기에만 저장돼요.<br><a href="https://chaekmisa.com" target="_blank" rel="noopener">책미사 독서모임</a> · <a href="https://world.chaekmisa.com/" target="_blank" rel="noopener">책미사 너머</a></p>
@@ -392,9 +396,11 @@ for(let x=13;x<=18;x++)G[15][x]=".";
 for(let y=16;y<=24;y++){for(let x=13;x<=18;x++)G[y][x]=".";if(y<=23){G[y][12]="S";G[y][19]="S"}}
 G[25][15]="E";G[25][16]="E";
 G[22][19]="R";G[23][19]="R";   // 12/9 방들로 가는 문(동쪽 벽, 입구 가까이)
+G[18][12]="H";G[19][12]="H";   // 12/29 한책읽기 방 문(서쪽 벽)
 for(let y=26;y<=27;y++)for(let x=10;x<=21;x++)G[y][x]="o";
 const shelfBook={}; // 복도 서가 한 칸 = 책 한 권
 for(let i=0;i<7;i++){shelfBook["12,"+(16+i)]=i;if(16+i<22)shelfBook["19,"+(16+i)]=7+i}
+delete shelfBook["12,18"];delete shelfBook["12,19"]; // 12/29 그 자리는 한책읽기 문
 // 11/27 모임 전 서재 별: 모임 날까지 7일 안이면 그 모임 책이 입구 쪽 왼쪽 서가(12,22)에 금빛으로. 들고 25분 = 그 모임 카드에 별(바인더)
 const KD=t=>new Date(t+9*3600e3).toISOString().slice(0,10);
 // 12/8 크리스마스 트리: 12월이면 열람실 한가운데(가로 14~15, 세로 7~8)에. 둘레에 서면 '트리에 장식 달기'
@@ -468,6 +474,8 @@ function drawTile(x,y,t){
   if(t==="S"){ctx.fillStyle="#2a1c12";ctx.fillRect(X,Y,T,T);const rows=spines(x,y);rows.forEach((list,ri)=>{const top=Y+1+ri*5;list.forEach(([px,w,c,h])=>{ctx.fillStyle=c;ctx.fillRect(X+px,top+(4-h),w,h)});ctx.fillStyle="#4a3220";ctx.fillRect(X,top+4,T,1)});ctx.fillStyle="#1a110b";ctx.fillRect(X,Y,1,T);ctx.fillRect(X+T-1,Y,1,T)}
   if(t==="R"){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#2a1c12";ctx.fillRect(X,Y,8,T);ctx.fillStyle="#5e4026";ctx.fillRect(X+1,Y+(y===22?2:0),6,y===22?14:14);ctx.fillStyle="#7a5530";ctx.fillRect(X+2,Y+(y===22?4:0),4,y===22?12:12);
     if(y===23){ctx.fillStyle="#f0b45c";ctx.fillRect(X+2,Y+1,2,2)}ctx.fillStyle="rgba(240,180,92,.35)";ctx.fillRect(X-2,Y+(y===22?2:0),2,y===22?14:14)}
+  if(t==="H"){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#2a1c12";ctx.fillRect(X+8,Y,8,T);ctx.fillStyle="#5e4026";ctx.fillRect(X+9,Y+(y===18?2:0),6,14);ctx.fillStyle="#7a5530";ctx.fillRect(X+10,Y+(y===18?4:0),4,12);
+    if(y===18){ctx.fillStyle="#f0b45c";ctx.fillRect(X+3,Y+5,4,3);ctx.fillStyle="#8a6a4a";ctx.fillRect(X+3,Y+9,4,2)}if(y===19){ctx.fillStyle="#f0b45c";ctx.fillRect(X+12,Y+1,2,2)}ctx.fillStyle="rgba(240,180,92,.35)";ctx.fillRect(X+16,Y+(y===18?2:0),2,14)}
   if(t==="Z"){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#5e4026";ctx.fillRect(X+(x===15?3:0),Y+2,x===15?13:13,14);ctx.fillStyle="#7a5530";ctx.fillRect(X+(x===15?5:1),Y+4,10,12);ctx.fillStyle="#f0b45c";if(x===15)ctx.fillRect(X+14,Y+9,2,2)}
   if(t==="W"){ctx.fillStyle="#5c4128";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#3c2a18";ctx.fillRect(X,Y,2,T);const r=rng(y*31+5);for(let i=0;i<3;i++){ctx.fillStyle=i===1?"#e8d9b4":"#ece4d1";ctx.fillRect(X+3+Math.floor(r()*5),Y+1+i*5,6+Math.floor(r()*3),4)}}
   if(t==="K"){ctx.fillStyle="#3b2a1c";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#56402b";ctx.fillRect(X+(x===26?2:0),Y+(y===6?2:0),x===26?14:14,y===6?14:12)}
@@ -538,6 +546,7 @@ function render(now){
   label("소원 책상",27*T,5.8*T,"#ece4d1");
   label("입구",16*T,25.2*T,"#8fa3a3");
   label("방들로 가는 문",21.6*T,22.4*T,"#f0b45c");
+  label("🧱 한책읽기 방",10.2*T,18.4*T,"#f0b45c");
   if(MEET)label(`★ ${meetDay()} ${MEET.m} 모임 책`,12.5*T,21.75*T,"#f0b45c",11);
   // 복도 서가 책 이름은 가까이 가면
   for(const key in shelfBook){const[sx,sy]=key.split(",").map(Number);if(Math.abs(player.y-(sy+.5))<2.2&&player.y>15){ctx.textAlign=sx===12?"left":"right";const[px,py]=scr((sx===12?sx+1:sx)*T,(sy+.8)*T);ctx.font=`11px ${FONT}`;ctx.fillStyle=BOOKS[shelfBook[key]].c;ctx.fillText("『"+BOOKS[shelfBook[key]].t+"』",px+(sx===12?3:-3),py)}}
@@ -616,6 +625,7 @@ function nearAction(){
   if(px===2&&py>=4&&py<=11)return{l:"한 줄 벽 보기",f:openWall};
   if(px>=25&&px<=28&&py>=5&&py<=8)return{l:"소원 책상 보기",f:openWish};
   if(px===18&&(py===22||py===23))return{l:"방들로 가는 문 열기",f:openRooms};
+  if(px===13&&(py===18||py===19))return{l:"🧱 한책읽기 방 문 열기",f:openHan};
   if(px===13&&shelfBook["12,"+py]!==undefined)return book(shelfBook["12,"+py]);
   if(px===18&&shelfBook["19,"+py]!==undefined)return book(shelfBook["19,"+py]);
   if(py>=24&&(px===15||px===16))return{l:"서재에서 나가기",f:leave};
@@ -631,6 +641,7 @@ cv.addEventListener("pointerdown",e=>{if(!player.active||player.sitting||leaving
   if(t==="X"){goTo(tx,9,treeAct);return}
   if(t==="Z"){goTo(tx,2,openZoom);return}
   if(t==="R"){goTo(18,ty,openRooms);return}
+  if(t==="H"){goTo(13,ty,openHan);return}
   if(t==="W"){goTo(2,ty,openWall);return}
   if(t==="K"){goTo(tx<27?25:28,ty,openWish);return}
   if(t==="S"&&shelfBook[tx+","+ty]!==undefined){const i=shelfBook[tx+","+ty];goTo(tx===12?13:18,ty,()=>book(i).f());return}
@@ -643,6 +654,9 @@ function drawWishes(){const w=$("wishes");w.innerHTML="";wishes.forEach(o=>{cons
 function openWish(){drawWishes();$("vWish").hidden=false}
 // 12/9 고침: iframe 주소를 바꾸면 '뒤로 가기' 기록이 쌓여 '그냥 나가기'(history.back)가 서재를 못 나감 → 열 때마다 빈 iframe을 붙이고 location.replace로 열어(기록 안 남음) 닫을 때 떼어 냄
 function openRooms(){const old=$("roomsF");if(old)old.remove();const f=document.createElement("iframe");f.id="roomsF";f.title="방들 복도와 내 방";f.style.cssText="flex:1;border:0;width:100%";$("vRooms").appendChild(f);f.contentWindow.location.replace("rooms/index.html?embed=1&me="+encodeURIComponent(nick||""));$("vRooms").hidden=false;ev("방들 문 엶");$("roomsBack").focus()}
+// 12/29 한책읽기 방: 방들 복도와 같은 방식(같은 창 위에 겹쳐 열고, 닫으면 떼어 냄)
+function openHan(){const old=$("hanF");if(old)old.remove();const f=document.createElement("iframe");f.id="hanF";f.title="한책읽기 방";f.style.cssText="flex:1;border:0;width:100%";$("vHan").appendChild(f);f.contentWindow.location.replace("hanchaek/index.html?me="+encodeURIComponent(nick||""));$("vHan").hidden=false;ev("한책읽기 문 엶");$("hanBack").focus()}
+function closeHan(){$("vHan").hidden=true;const f=$("hanF");if(f)f.remove();tick("한책읽기 방에서 서재 복도로 돌아왔어요.")}
 function closeRooms(){$("vRooms").hidden=true;const f=$("roomsF");if(f)f.remove();tick("방들 복도에서 서재 복도로 돌아왔어요.")}
 function openZoom(){$("vZoom").hidden=false;ev("줌 문 엶")}
 $("wishform").addEventListener("submit",e=>{e.preventDefault();const v=$("wishin").value.trim();if(!v)return;wishes.unshift({x:v,n:me.n,c:0,l:false,mine:true});ev("소원 올림");$("wishin").value="";save();drawWishes();tick("소원을 탁자에 올렸어요. 촛불이 하나 더 밝아졌어요.")});
@@ -667,6 +681,7 @@ $("open").onclick=()=>{$("vEnter").hidden=true;if(API&&MEMBERS.length)askWho();e
 function toName(){if(me){$("namedBig").textContent=me.n;$("namedFrom").textContent=`지난번에 빌린 이름이에요. 『${me.b}』에서.`}else giveName();$("vNamed").hidden=false;$("namedOk").focus()};
 $("reroll").onclick=giveName;
 $("roomsBack").onclick=closeRooms;
+$("hanBack").onclick=closeHan;
 $("namedOk").onclick=enterRoom;
 $("outBtn").onclick=()=>{if($("vDone").hidden)leave()};
 $("again").onclick=()=>{$("vBye").hidden=true;enterRoom()};

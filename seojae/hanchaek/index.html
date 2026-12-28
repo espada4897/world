@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한책읽기 방 · 책미사 밤의 서재</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0b1518; --room:#13232a; --paper:#ece4d1; --dim:#8fa3a3;
+  --lamp:#f0b45c; --line:rgba(236,228,209,.14); --brick:#8a6a4a;
+  --display:"Gowun Batang","Nanum Myeongjo",serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--night);color:var(--paper)}
+body{font:16px/1.6 var(--body);padding:0 max(16px,env(safe-area-inset-left,0px)) 48px;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
+button,select{font-family:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+header{padding-top:26px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
+header h1{font-size:clamp(26px,4.6vw,40px);line-height:1.1}
+header p{margin:4px 0 0;color:var(--dim);font-size:14px}
+
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px dashed rgba(143,163,163,.45);border-radius:8px;font-size:14px;color:var(--dim)}
+.ctl b{color:var(--paper);font-weight:600}
+.ctl .d{font-family:var(--display);font-size:18px;color:var(--lamp);min-width:7.5em;text-align:center}
+.sb{background:transparent;color:var(--paper);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;font-size:14px}
+.sb:hover{border-color:var(--lamp);color:var(--lamp)}
+select.sb{background:var(--night)}
+
+.stage{position:relative;width:100%;aspect-ratio:22/13;max-height:70vh;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#05090b}
+#cv{display:block;width:100%;height:100%}
+.hud-top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:rgba(8,14,16,.75);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill em{font-style:normal;color:var(--lamp);font-family:var(--display);font-size:15px}
+.pill b{color:var(--lamp)}
+.hud-bot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.btn{background:rgba(8,14,16,.8);color:var(--paper);border:1px solid rgba(236,228,209,.35);border-radius:6px;min-height:44px;padding:8px 14px;font-size:15px}
+.btn:hover{border-color:var(--lamp);color:var(--lamp)}
+.btn.solid{background:var(--lamp);color:#1d1408;border-color:var(--lamp);font-weight:600}
+.btn.solid:hover{filter:brightness(1.08);color:#1d1408}
+.btn[disabled]{opacity:.45;cursor:default}
+.ticker{font-size:14px;color:var(--dim);min-height:1.6em;margin:0}
+.ticker span{color:var(--lamp)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--room);border:1px solid var(--line);border-radius:8px;padding:18px}
+.panel h2{font-size:22px}
+.panel p.s{margin:4px 0 10px;color:var(--dim);font-size:14px}
+#arch{width:100%;height:auto;display:block}
+.prog{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prog .n{font-family:var(--display);font-size:40px;color:var(--lamp);line-height:1}
+.prog span{color:var(--dim);font-size:14px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin:10px 0 0;padding:0;list-style:none}
+.keys i{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:560px;overflow-y:auto}
+.sch li{display:grid;grid-template-columns:3.2em 3.6em minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 6px;border-radius:6px;font-size:14px}
+.sch li.part{display:block;color:var(--lamp);font-family:var(--display);font-size:15px;padding:10px 6px 2px}
+.sch li.today{background:rgba(240,180,92,.1);outline:1px solid rgba(240,180,92,.35)}
+.sch .dn{color:var(--dim);font-variant-numeric:tabular-nums}
+.sch .dt{color:var(--dim);font-variant-numeric:tabular-nums}
+.sch .ch{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sch li.zoom .ch{color:var(--lamp)}
+.st{font-size:13px;white-space:nowrap}
+.st.ok{color:var(--lamp)}.st.late{color:#c9a27a}.st.lock{color:#5d6d6d}
+.sch button.st{background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--paper);min-height:36px;padding:2px 10px}
+.sch button.st:hover{border-color:var(--lamp);color:var(--lamp)}
+
+.veil{position:fixed;inset:0;background:rgba(4,8,10,.86);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.veil[hidden]{display:none}
+.card{background:var(--room);border:1px solid rgba(240,180,92,.4);border-radius:8px;max-width:460px;width:100%;max-height:88vh;overflow-y:auto;padding:24px 22px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:23px}
+.card p{margin:0;color:var(--dim);font-size:15px}
+.card textarea{background:var(--night);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px;font:17px/1.6 var(--display);min-height:110px;resize:vertical;width:100%}
+.card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.card .cnt{font-size:13px;color:var(--dim);text-align:right}
+.wall{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.wall li{border-left:2px solid var(--lamp);padding:4px 0 4px 12px;font-family:var(--display);font-size:17px}
+.wall li small{display:block;font-family:var(--body);font-size:13px;color:var(--dim);margin-top:2px}
+.wall li.me{border-color:#fff1c4}
+
+.cert{aspect-ratio:5/7;border-radius:10px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+  background:radial-gradient(120% 80% at 50% 0%,#24343a 0%,#13232a 55%,#0b1518 100%);border:1px solid rgba(240,180,92,.6);box-shadow:inset 0 0 0 6px rgba(240,180,92,.08)}
+.cert .seal{font-family:var(--display);font-size:46px;letter-spacing:.3em;color:var(--lamp);line-height:1;padding-left:.3em}
+.cert .t{font-family:var(--display);font-size:19px}
+.cert .who{font-family:var(--display);font-size:30px;color:#fff1c4}
+.cert .m{font-size:13px;color:var(--dim)}
+.cert svg{width:70%;height:auto}
+.cert blockquote{margin:0;font-family:var(--display);font-size:20px;line-height:1.6}
+.note{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.fresh{animation:in 1.6s ease-out}
+@keyframes in{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<script>window.SEOJAE_API="https://chaekmisa-seojae.espada4897.workers.dev";window.HC_GI=14;</script>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1 id="h1">한책읽기 방</h1>
+    <p id="sub">밤의 서재 안의 방 하나 · 그날 범위에서 한 줄 → 벽돌 한 장 → 쐐기돌이 잠기면 수료</p>
+  </div>
+  <p id="whoLbl"></p>
+</header>
+
+<div class="stage">
+  <canvas id="cv" aria-label="한책읽기 방 그림: 칠판, 긴 책상, 오늘 한 줄을 남긴 회원들"></canvas>
+  <div class="hud-top">
+    <span class="pill" id="hudL"></span>
+    <span class="pill" id="hudR"></span>
+  </div>
+  <div class="hud-bot">
+    <button class="btn solid" id="write" type="button" disabled>불러오는 중…</button>
+    <button class="btn" id="wallBtn" type="button">그날의 벽</button>
+    <a class="btn" id="back" href="../" hidden style="text-decoration:none;display:inline-flex;align-items:center">◀ 서재로 돌아가기</a>
+  </div>
+</div>
+<p class="ticker" id="tick" aria-live="polite"></p>
+
+<div class="cols">
+  <section class="panel">
+    <h2>내가 쌓는 아치</h2>
+    <p class="s" id="archS"></p>
+    <svg id="arch" viewBox="0 0 320 220" role="img" aria-label="벽돌 아치"></svg>
+    <div class="prog"><span class="n" id="pN"></span><span id="pS"></span></div>
+    <ul class="keys">
+      <li><i style="background:var(--lamp)"></i>그날 남김</li>
+      <li><i style="background:var(--brick)"></i>늦게 남김(똑같이 셈)</li>
+      <li><i style="background:#fff1c4"></i>줌</li>
+      <li><i style="border:1px dashed rgba(236,228,209,.4)"></i>아직</li>
+    </ul>
+    <p class="s" style="margin-top:12px"><button class="btn solid" id="certBtn" type="button" hidden>수료증 보기</button></p>
+  </section>
+  <section class="panel">
+    <h2 id="schH">일정</h2>
+    <p class="s" id="schS"></p>
+    <ol class="sch" id="sch"></ol>
+  </section>
+</div>
+<p class="note">오늘 몇 일차인지는 서버 시계로 정해요. 한 줄은 일차마다 하나(고치면 덮어써요), 다른 분 한 줄은 내가 그 일차에 남긴 뒤에 보여요. 줌 출석은 방장이 장부에서 끼워요.</p>
+</div>
+
+<div class="veil" id="vWrite" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="wT">
+    <h2 id="wT"></h2>
+    <p id="wS"></p>
+    <label for="line" class="note">마음에 남은 문장이나 생각 한 줄</label>
+    <textarea id="line" maxlength="120" placeholder="예) 밀이 인간을 길들였다는 뒤집기가 오래 남아요."></textarea>
+    <div class="cnt" id="cnt">0 / 120</div>
+    <p class="note" id="wErr" hidden style="color:#e8a07a"></p>
+    <div class="row"><button class="btn" id="wNo" type="button">다음에</button><button class="btn solid" id="wGo" type="button">벽돌 끼우기</button></div>
+  </div>
+</div>
+
+<div class="veil" id="vWall" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="lT">
+    <h2 id="lT"></h2>
+    <p id="lS"></p>
+    <ul class="wall" id="wall"></ul>
+    <div class="row"><button class="btn" id="lNo" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div class="veil" id="vCert" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-label="수료증">
+    <div class="cert" id="cert"></div>
+    <div class="row"><button class="btn" id="flip" type="button">뒷면 보기</button><button class="btn solid" id="cNo" type="button">닫기</button></div>
+    <p class="note">화면을 캡처해 두셔도 돼요. 바인더 증표 카드와 5:7 인쇄본은 기수가 끝난 뒤 따로 드려요.</p>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API=(window.SEOJAE_API||"").replace(/\/$/,""), GI=window.HC_GI||14;
+const QS=new URLSearchParams(location.search);
+const EMBED=window.parent!==window;
+let WHO=QS.get("me");
+if(WHO===null){try{WHO=JSON.parse(localStorage.getItem("seojae-who"))}catch(e){WHO=null}}
+WHO=(WHO||"").trim();
+let DEV;try{DEV=JSON.parse(localStorage.getItem("seojae-dev"))}catch(e){}
+if(!DEV)DEV="hc-"+Math.random().toString(36).slice(2);
+const ev=n=>{try{if(window.parent&&window.parent.__ev)window.parent.__ev("서재/한책 "+n)}catch(e){}};
+if(!EMBED)$("back").hidden=false;
+
+/* ---------- 상태(서버에서) ---------- */
+let C=null, S={today:"",mine:{},zoom:{},counts:{},todayWho:[],member:false,no:null,members:0,sealed:0}, SCH=[], READ=[];
+const WK="일월화수목금토";
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=s=>{const x=parse(s);return `${x.getMonth()+1}/${x.getDate()}(${WK[x.getDay()]})`};
+const md=s=>{const x=parse(s);return `${x.getMonth()+1}/${x.getDate()}`};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const today=()=>S.today;
+const isMember=()=>!!WHO&&S.member;
+const entryOn=date=>SCH.find(s=>s.date===date&&s.kind!=="rest");
+const restOn=date=>SCH.find(s=>s.date===date&&s.kind==="rest");
+const todayRead=()=>{const e=SCH.find(s=>s.date===today()&&s.kind==="read");return e||null};
+const nextRead=()=>READ.find(s=>s.date>today());
+const canWrite=s=>isMember()&&s.date<=today()&&today()<=C.end;
+const doneCount=()=>Object.keys(S.mine).length;
+const zoomN=()=>C.zoom.filter(z=>S.zoom[z[0]]).length;
+const sealed=()=>doneCount()>=C.need&&zoomN()===C.zoom.length;
+const partOf=d=>{let p="";for(const k in C.parts)if(d>=+k)p=C.parts[k];return p};
+const zLabel=z=>z==="Z1"?"1차 줌":"2차 줌";
+const zWhen=()=>C.zoom.map(z=>fmt(z[1])).join("·")+(C.ztime?" "+C.ztime:"");
+
+function apiGet(p){return fetch(API+p,{cache:"no-store"}).then(r=>r.json())}
+function apiPost(p,b){return fetch(API+p,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(b)}).then(r=>r.json())}
+
+function load(){
+  if(!API){tick("서재 서버 주소가 없어요. 방장에게 알려 주세요.");return Promise.resolve()}
+  return apiGet(`/hc?gi=${GI}&who=${encodeURIComponent(WHO)}`).then(r=>{
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");
+    const first=!C;C=r.cfg;
+    S.today=r.today;S.member=r.member;S.no=r.no;S.members=r.members;S.sealed=r.sealed;S.todayWho=r.todayWho||[];
+    S.mine={};(r.mine||[]).forEach(m=>S.mine[m.d]={x:m.x,late:!!m.late});
+    S.zoom={};(r.zoom||[]).forEach(z=>S.zoom[z]=true);
+    S.counts={};(r.counts||[]).forEach(c=>S.counts[c.d]=c.n);
+    if(first){
+      SCH=C.sch.map(([d,date,t])=>({kind:"read",d,date,t})).concat(C.zoom.map(([d,date,t])=>({kind:"zoom",d,date,t})),C.rest.map(([date,t])=>({kind:"rest",d:null,date,t})))
+        .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.kind==="rest")-(b.kind==="rest"));
+      READ=SCH.filter(s=>s.kind==="read");
+      document.title=`한책읽기 ${GI}기 · ${C.book} 방 · 책미사 밤의 서재`;
+      $("h1").textContent=`한책읽기 ${GI}기 · ${C.book} 방`;
+      $("schH").textContent=`${GI}기 일정`;
+      $("schS").textContent=`${C.start.replaceAll("-",".")}(${WK[parse(C.start).getDay()]}) – ${md(C.end)} · 월·수·금 한 장씩 · 줌 ${zWhen()}`;
+      $("archS").textContent=`일차마다 벽돌 한 장. 1차 줌은 금빛 돌, 2차 줌은 꼭대기 쐐기돌. ${C.need}일 + 줌 ${C.zoom.length}번이면 아치가 잠겨요.`;
+      greet();
+    }
+    render();
+  }).catch(e=>{tick("방을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. ("+esc(e.message||e)+")");$("write").textContent="불러오지 못했어요";$("write").disabled=true});
+}
+function greet(){
+  if(!WHO)tick("이름 없이 구경하러 들어왔어요. 한 줄은 신청한 분만 남겨요.");
+  else if(!S.member)tick(`<span>${esc(WHO)}</span>님, 어서 오세요. 한 줄은 ${GI}기를 신청한 분만 남길 수 있어요. 신청은 톡방 공지에서 받아요.`);
+  else if(today()<C.start)tick(`<span>${esc(WHO)}</span>님, ${GI}기 신청 고마워요. ${fmt(C.start)}부터 여기서 한 줄을 남겨요.`);
+  else tick(`<span>${esc(WHO)}</span>님, 한책읽기 방이에요. 칠판에 오늘 범위가 있어요.`);
+  $("whoLbl").textContent=WHO?(S.member?`${WHO} · ${GI}기 신청`:`${WHO} · 구경`):"이름 없이 · 구경";
+}
+
+/* ---------- 그림 ---------- */
+const T=16,W=22,H=13,cv=$("cv"),ctx=cv.getContext("2d");
+let scale=1,dpr=1;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));scale=cv.width/(W*T);draw()}
+const SEATS=[[6,5.6],[9,5.6],[12,5.6],[15,5.6],[7.5,9.4],[10.5,9.4],[13.5,9.4]];
+const PAL=["#3d4a52","#4a3d52","#3b4d43","#52443a","#3a4458","#4d3b3f","#3f4a3a","#4b4436"];
+const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+function cloak(fx,fy,tn,me,sit){
+  const top=sit?8:10,hood=sit?10:12;
+  ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(fx,fy+.5,5.5,2,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=tn;ctx.beginPath();ctx.moveTo(fx-3,fy-top);ctx.lineTo(fx+3,fy-top);ctx.lineTo(fx+5,fy);ctx.lineTo(fx-5,fy);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=me?"rgba(240,180,92,.6)":"rgba(243,210,154,.45)";ctx.lineWidth=.7;ctx.stroke();
+  ctx.beginPath();ctx.arc(fx,fy-hood,4.2,0,Math.PI*2);ctx.fillStyle=tn;ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(fx+1.1,fy-hood+.6,2.5,0,Math.PI*2);ctx.fillStyle="#020405";ctx.fill();
+  if(!sit){const lx=fx+6.5,ly=fy-4;ctx.strokeStyle="#3c3428";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(fx+3,fy-7);ctx.lineTo(lx,ly-3);ctx.stroke();
+    ctx.fillStyle="#2f2a22";ctx.fillRect(lx-2,ly-3,4,1);ctx.fillStyle="#f6c46a";ctx.fillRect(lx-1.5,ly-2,3,4);ctx.fillStyle="#fff1c4";ctx.fillRect(lx-.5,ly-1,1,2)}
+}
+function seated(){
+  const tr=todayRead();if(!tr)return[];
+  const list=S.todayWho.filter(m=>m!==WHO);
+  if(isMember()&&S.mine[tr.d])list.unshift(WHO);
+  return list.slice(0,SEATS.length);
+}
+function draw(now){
+  now=now||performance.now();
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x*T,Y=y*T;
+    if(y<3||x===0||x===W-1){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);if(y===2&&x>0&&x<W-1){ctx.fillStyle="#24343a";ctx.fillRect(X,Y+10,T,6);ctx.fillStyle="#2e4249";ctx.fillRect(X,Y+10,T,1)}}
+    else{ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T)}}
+  ctx.fillStyle="#5e4026";ctx.fillRect(10*T,12*T,2*T,T);ctx.fillStyle="#7a5530";ctx.fillRect(10*T+2,12*T+2,2*T-4,T-2);
+  const bx=5*T,by=6,bw=12*T,bh=2.3*T;
+  ctx.fillStyle="#5e4026";ctx.fillRect(bx-3,by-3,bw+6,bh+6);ctx.fillStyle="#1a2a26";ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle="#7a5530";ctx.fillRect(bx-3,by+bh+1,bw+6,3);ctx.fillStyle="#ece4d1";ctx.fillRect(bx+bw-30,by+bh-1,6,2);
+  let l1="한책읽기",l2="",l3="";
+  if(C){
+    const tr=todayRead(),zt=entryOn(today()),rt=restOn(today()),nr=nextRead();
+    if(today()<C.start){l1=`한책읽기 ${GI}기 · ${C.book}`;l2=`${fmt(C.start)} 시작까지 ${daysBetween(today(),C.start)}일`;l3="첫 범위 · "+READ[0].t}
+    else if(today()>C.end){l1=`${GI}기를 마쳤어요`;l2=sealed()?"쐐기돌이 잠겼어요 · 수료":"함께 읽어 주셔서 고마워요";l3="다음 기수에서 또 만나요"}
+    else if(tr){l1=`오늘 ${tr.d}일차 · ${partOf(tr.d)}`;l2=tr.t;const z=SCH.find(s=>s.kind==="zoom"&&s.date>=today());l3=z?`${zLabel(z.d)}까지 ${daysBetween(today(),z.date)}일 · ${fmt(z.date)}${C.ztime?" "+C.ztime:""}`:""}
+    else if(zt&&zt.kind==="zoom"){l1="오늘 "+zLabel(zt.d);l2=zt.t.split(" · ")[1]||"";l3="줌에 오시면 방장이 장부에서 돌을 끼워요"}
+    else{l1=rt?rt.t.split(" · ")[0]:"오늘은 쉬는 날";l2=nr?`다음 ${nr.d}일차 ${fmt(nr.date)}`:"";l3=nr?nr.t:""}
+  }
+  const tx=4*T,ty=6.4*T,tw=14*T,th=2.2*T;
+  ctx.fillStyle="#2a1e14";ctx.fillRect(tx,ty+th-3,tw,5);ctx.fillStyle="#634630";ctx.fillRect(tx,ty,tw,th);ctx.fillStyle="#7b5a3d";ctx.fillRect(tx,ty,tw,2);
+  [[5.2,7.1],[8.3,7.3],[11.6,7.0],[14.8,7.2]].forEach(([x,y])=>{ctx.fillStyle="#e7dcc0";ctx.fillRect(x*T,y*T,9,6);ctx.fillStyle="#cfc2a2";ctx.fillRect(x*T+4,y*T,1,6)});
+  const who=C?seated():[];const tr=C?todayRead():null;
+  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];const X=sx*T,Y=sy*T;
+    ctx.fillStyle=m===WHO?"#f6c46a":"#c99a52";ctx.fillRect(X+5,(sy<7?ty+3:ty+th-9),4,5);
+    cloak(X,Y+(sy<7?0:6),tint(m),m===WHO,true)});
+  const standing=isMember()&&tr&&!S.mine[tr.d];
+  if(standing)cloak(11*T,4.6*T,tint(WHO),true,false);
+  if(C&&!isMember())cloak(11*T,11.6*T,"#33393c",false,false);
+  const fl=1+Math.sin(now/1400)*.03;
+  ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(0,0,W*T,H*T);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  const glow=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*fl);g.addColorStop(0,`rgba(240,180,92,${a})`);g.addColorStop(1,"rgba(240,180,92,0)");ctx.fillStyle=g;ctx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2)};
+  glow(11*T,2.2*T,70,.20);
+  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];glow(sx*T+7,(sy<7?ty+5:ty+th-6),m===WHO?46:34,m===WHO?.32:.22)});
+  if(standing)glow(11*T+6,4.4*T,30,.28);
+  ctx.restore();
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ece4d1";
+  ctx.font="700 9px 'Gowun Batang',serif";ctx.fillText(l1,bx+bw/2,by+9);
+  ctx.font="700 11px 'Gowun Batang',serif";ctx.fillText(l2,bx+bw/2,by+21);
+  ctx.fillStyle="#8fa3a3";ctx.font="6px 'IBM Plex Sans KR',sans-serif";ctx.fillText(l3,bx+bw/2,by+31);
+  ctx.font="600 6px 'IBM Plex Sans KR',sans-serif";ctx.textAlign="center";
+  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];ctx.fillStyle=m===WHO?"#f6c46a":"#f3d29a";ctx.fillText(m,sx*T,sy<7?sy*T-17:sy*T+14)});
+  if(standing){ctx.fillStyle="#f6c46a";ctx.fillText(WHO,11*T,4.6*T-17)}
+}
+let raf;function loop(t){draw(t);raf=requestAnimationFrame(loop)}
+
+/* ---------- 아치 ---------- */
+let lastAdded=null;
+function arch(){
+  const cx=160,cy=200,R=146,r=88;const items=[];
+  const left=[...Array(10)].map((_,i)=>i+1).concat(["Z1"]),right=[...Array(10)].map((_,i)=>11+i);
+  const a0=Math.PI,aK1=Math.PI/2+.085,aK2=Math.PI/2-.085;
+  left.forEach((k,i)=>items.push({k,a1:a0-(a0-aK1)*i/left.length,a2:a0-(a0-aK1)*(i+1)/left.length}));
+  items.push({k:"Z2",a1:aK1,a2:aK2,key:true});
+  right.forEach((k,i)=>items.push({k,a1:aK2-aK2*i/right.length,a2:aK2-aK2*(i+1)/right.length}));
+  const P=(a,rad)=>[cx+Math.cos(a)*rad,cy-Math.sin(a)*rad];
+  let out=`<rect x="8" y="198" width="44" height="18" fill="#2a1c12"/><rect x="268" y="198" width="44" height="18" fill="#2a1c12"/>`;
+  items.forEach(it=>{
+    const g=.006, rr=it.key?r-10:r, RR=it.key?R+8:R;
+    const pts=[P(it.a1-g,rr),P(it.a1-g,RR),P(it.a2+g,RR),P(it.a2+g,rr)].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+    let fill="none",stroke="rgba(236,228,209,.28)",dash=' stroke-dasharray="3 3"',txt="#5d6d6d";
+    if(typeof it.k==="number"&&S.mine[it.k]){fill=S.mine[it.k].late?"#8a6a4a":"#f0b45c";stroke="#1d1408";dash="";txt="#1d1408"}
+    if(typeof it.k!=="number"&&S.zoom[it.k]){fill="#fff1c4";stroke="#f0b45c";dash="";txt="#1d1408"}
+    const fresh=it.k===lastAdded?' class="fresh"':"";
+    const [mx,my]=P((it.a1+it.a2)/2,(rr+RR)/2);
+    const lab=typeof it.k==="number"?it.k:(it.k==="Z1"?"줌":"잠금");
+    out+=`<g${fresh}><polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/><text x="${mx.toFixed(1)}" y="${(my+3.5).toFixed(1)}" text-anchor="middle" font-size="${it.key?9:10}" font-family="IBM Plex Sans KR,sans-serif" fill="${txt}">${lab}</text></g>`;
+  });
+  if(sealed())out+=`<text x="160" y="170" text-anchor="middle" font-family="Gowun Batang,serif" font-size="22" fill="#f0b45c">完讀</text>`;
+  return out;
+}
+
+/* ---------- 화면 갱신 ---------- */
+function render(){
+  if(!C)return;
+  const tr=todayRead();
+  $("hudL").innerHTML=`<em>한책읽기 ${GI}기</em> · ${esc(C.book)}`;
+  $("hudR").innerHTML=tr?`오늘 벽돌 <b>${S.counts[tr.d]||0}</b>장`:(today()<C.start?`신청 <b>${S.members}</b>명`:today()>C.end?`수료 <b>${S.sealed}</b>명`:entryOn(today())?`오늘 <b>${zLabel(entryOn(today()).d)}</b>`:"쉬는 날");
+  const w=$("write");
+  if(!WHO){w.textContent="신청한 분만 한 줄을 남겨요";w.disabled=true}
+  else if(!S.member){w.textContent="신청한 분만 한 줄을 남겨요";w.disabled=true}
+  else if(today()<C.start){w.textContent=`${fmt(C.start)}부터 한 줄을 남겨요`;w.disabled=true}
+  else if(tr&&S.mine[tr.d]){w.textContent=`${tr.d}일차 수행 ✓ · 한 줄 고치기`;w.disabled=false}
+  else if(tr){w.textContent="오늘의 한 줄 남기기";w.disabled=false}
+  else{const miss=READ.filter(s=>canWrite(s)&&!S.mine[s.d]).length;w.textContent=miss?`밀린 한 줄 ${miss}개 · 일정표에서`:(today()>C.end?"이번 기수는 끝났어요":"오늘은 새 장이 없어요");w.disabled=true}
+  $("wallBtn").disabled=!READ.some(s=>s.date<=today());
+  $("arch").innerHTML=arch();
+  const c=doneCount();
+  $("pN").textContent=`${c} / ${C.need}`;
+  $("pS").textContent=`일 · 줌 ${zoomN()} / ${C.zoom.length}`+(sealed()?" · 아치가 잠겼어요":c>=C.need?" · 벽돌은 다 쌓았어요, 줌만 남았어요":` · ${C.need-c}일 더`);
+  $("certBtn").hidden=!(sealed()&&isMember());
+  let html="",cur="";
+  SCH.forEach(s=>{
+    if(s.kind==="read"){const p=partOf(s.d);if(p!==cur){cur=p;html+=`<li class="part">${esc(p)}</li>`}}
+    const isT=s.date===today();
+    let st,dn;
+    if(s.kind==="rest"){dn="";st=`<span class="st lock">쉼</span>`}
+    else if(s.kind==="zoom"){dn="줌";st=S.zoom[s.d]?`<span class="st ok">돌 끼움</span>`:s.date<=today()?`<span class="st lock">장부에서</span>`:`<span class="st lock">${daysBetween(today(),s.date)}일 뒤</span>`}
+    else{dn=s.d+"일차";
+      if(S.mine[s.d])st=`<button class="st ${S.mine[s.d].late?"late":"ok"}" data-wall="${s.d}" type="button">${S.mine[s.d].late?"늦게 ✓":"그날 ✓"} · 벽</button>`;
+      else if(canWrite(s))st=`<button class="st" data-write="${s.d}" type="button">${s.date<today()?"늦게 남기기":"남기기"}</button>`;
+      else if(s.date<=today())st=`<button class="st" data-wall="${s.d}" type="button">벽 ${S.counts[s.d]||0}</button>`;
+      else st=`<span class="st lock">아직</span>`}
+    html+=`<li class="${isT?"today ":""}${s.kind==="zoom"?"zoom":""}"${s.kind==="rest"?' style="opacity:.6"':""}><span class="dn">${dn}</span><span class="dt">${md(s.date)}</span><span class="ch">${esc(s.t)}</span>${st}</li>`;
+  });
+  $("sch").innerHTML=html;
+  draw();
+}
+function tick(h){$("tick").innerHTML=h}
+
+/* ---------- 한 줄 ---------- */
+let editing=null,busy=false;
+function openWrite(d){
+  const s=READ.find(x=>x.d===d);if(!s||!canWrite(s))return;
+  editing=d;const late=s.date<today();
+  $("wT").textContent=`${d}일차 · ${s.t}`;
+  $("wS").textContent=S.mine[d]?"남긴 한 줄을 고쳐요. 그날/늦게 표시는 처음 그대로예요.":late?`${fmt(s.date)} 범위예요. 늦게 남기는 한 줄은 보통 벽돌로 끼워지고, 수료에는 똑같이 세어요.`:"오늘 읽은 범위에서 마음에 남은 문장이나 생각을 한 줄로. 남기면 그날의 벽이 열려요.";
+  $("line").value=S.mine[d]?S.mine[d].x:"";$("cnt").textContent=`${$("line").value.length} / 120`;
+  $("wErr").hidden=true;$("vWrite").hidden=false;$("line").focus();
+}
+$("line").addEventListener("input",()=>{$("cnt").textContent=`${$("line").value.length} / 120`});
+$("wNo").onclick=()=>{$("vWrite").hidden=true};
+$("wGo").onclick=()=>{
+  const x=$("line").value.trim();if(!x){$("line").focus();return}
+  if(busy)return;busy=true;$("wGo").disabled=true;
+  const d=editing,had=!!S.mine[d];
+  apiPost("/hc/line",{who:WHO,dev:DEV,gi:GI,d,x}).then(r=>{
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");
+    $("vWrite").hidden=true;lastAdded=had?null:d;ev(had?"한 줄 고침":"한 줄 남김");
+    tick(had?`${d}일차 한 줄을 고쳤어요.`:`<span>${d}일차</span> 벽돌을 아치에 끼웠어요. 그날의 벽이 열렸어요.`);
+    return load().then(()=>openWall(d));
+  }).catch(e=>{$("wErr").textContent="남기지 못했어요: "+(e.message||e);$("wErr").hidden=false}).finally(()=>{busy=false;$("wGo").disabled=false});
+};
+function openWall(d){
+  const s=READ.find(x=>x.d===d)||todayRead()||[...READ].reverse().find(x=>x.date<=today());if(!s)return;d=s.d;
+  $("lT").textContent=`그날의 벽 · ${d}일차`;$("lS").textContent=s.t;$("wall").innerHTML="";$("vWall").hidden=false;$("lNo").focus();
+  apiGet(`/hc/day?gi=${GI}&d=${d}&who=${encodeURIComponent(WHO)}`).then(r=>{
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");
+    if(!r.open){$("lS").textContent=`${s.t} · ${r.n}명이 남겼어요. `+(isMember()?(canWrite(s)?"내 한 줄을 남기면 열려요.":"이 일차에 한 줄을 남긴 분만 볼 수 있어요."):"신청한 분이 한 줄을 남기면 열려요.");return}
+    $("lS").textContent=`${s.t} · ${r.n}명`;
+    const mine=r.lines.filter(l=>l.who===WHO),rest=r.lines.filter(l=>l.who!==WHO);
+    $("wall").innerHTML=mine.concat(rest).map(l=>`<li${l.who===WHO?' class="me"':""}>${esc(l.x)}<small>${esc(l.who)} · ${l.late?"늦게":"그날"}</small></li>`).join("");
+  }).catch(e=>{$("lS").textContent="벽을 불러오지 못했어요. ("+esc(e.message||e)+")"});
+}
+$("lNo").onclick=()=>{$("vWall").hidden=true};
+$("write").onclick=()=>{const tr=todayRead();if(tr)openWrite(tr.d)};
+$("wallBtn").onclick=()=>openWall(null);
+$("sch").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.write)openWrite(+b.dataset.write);if(b.dataset.wall)openWall(+b.dataset.wall)});
+
+/* ---------- 수료증 ---------- */
+let back=false;
+function cert(){
+  const lines=Object.entries(S.mine).sort((a,b)=>a[0]-b[0]);const pickL=lines.length?lines[Math.floor(lines.length/2)]:null;
+  const small=arch().replace(/<text[^>]*>完讀<\/text>/,"");
+  const no=`BFP${C.start.slice(0,4)}-6${GI}${String(S.no||0).padStart(3,"0")}`;
+  $("cert").innerHTML=back?
+    `<div class="m">내가 쌓은 한 줄 · ${pickL?pickL[0]+"일차":""}</div><blockquote>${pickL?esc(pickL[1].x):""}</blockquote><div class="m">${esc(WHO)} · ${GI}기 『${esc(C.book)}』 · 벽돌 ${lines.length}장</div>`:
+    `<div class="seal">完讀證</div><div class="t">한책읽기 ${GI}기 · 『${esc(C.book)}』<br><span class="m">${esc(C.au)} · ${C.start.replaceAll("-",".")} – ${md(C.end)}</span></div><svg viewBox="0 0 320 220" aria-hidden="true">${small}</svg><div class="who">${esc(WHO)}</div><div class="m">벽돌 ${lines.length}장 · 줌 ${zoomN()}번 · ${GI}기 수료 ${S.sealed}명 중 한 명<br>발급 ${no} · 책미사</div>`;
+  $("flip").textContent=back?"앞면 보기":"뒷면 보기";
+}
+$("certBtn").onclick=()=>{back=false;cert();$("vCert").hidden=false;$("cNo").focus();ev("수료증 봄")};
+$("flip").onclick=()=>{back=!back;cert()};
+$("cNo").onclick=()=>{$("vCert").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["vWrite","vWall","vCert"].forEach(i=>$(i).hidden=true)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&C)load()});
+
+new ResizeObserver(resize).observe(cv);
+load().then(()=>{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)raf=requestAnimationFrame(loop)});
+document.fonts&&document.fonts.ready.then(()=>draw());
+ev("방 열림");
+}
+</script>
+</body>
+</html>

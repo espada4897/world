@@ -1,0 +1,130 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>한책읽기 방 장부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 방장만 보는 한책읽기 장부: 신청자 넣기 · 일차별 벽돌 · 줌 출석 · 톡방 글 초안 */
+:root{--night:#0b1518;--room:#13232a;--paper:#ece4d1;--dim:#8fa3a3;--lamp:#f0b45c;--brick:#8a6a4a;--line:rgba(236,228,209,.14);color-scheme:dark}
+html,body{margin:0;background:var(--night);color:var(--paper)}
+body{font:15px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:"Gowun Batang",serif;margin:0}
+h1{font-size:28px} h2{font-size:19px;color:var(--lamp)}
+p{margin:0;color:var(--dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea{background:var(--room);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+input{flex:1;min-width:0}
+button{font:inherit;cursor:pointer;background:var(--lamp);color:#1d1408;border:0;border-radius:6px;padding:8px 14px;font-weight:600;min-height:40px}
+button.ghost{background:transparent;color:var(--paper);border:1px solid var(--line);font-weight:400}
+.box{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;font-size:13px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--dim);font-weight:500;font-size:12px}
+th.w,td.w{text-align:left;position:sticky;left:0;background:var(--night)}
+td.ok{color:var(--lamp)} td.late{color:#c9a27a} td.no{color:#3d4a4a}
+td.n{color:var(--lamp);font-variant-numeric:tabular-nums}
+th.today{color:var(--lamp)}
+td button{min-height:30px;padding:2px 8px;font-size:12px}
+td button.off{background:transparent;color:var(--dim);border:1px dashed var(--line);font-weight:400}
+textarea{width:100%;box-sizing:border-box;min-height:120px;font-size:14px;line-height:1.6}
+.msg{color:var(--lamp);min-height:1.4em}
+ul.lines{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ul.lines li{border-left:2px solid var(--lamp);padding:2px 0 2px 10px}
+ul.lines small{color:var(--dim)}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="wrap">
+  <div>
+    <h1 id="h1">한책읽기 방 장부</h1>
+    <p>방장만 봐요. 서재 장부와 같은 열쇠예요.</p>
+  </div>
+  <form class="row" id="kf">
+    <input id="key" type="password" placeholder="장부 열쇠" autocomplete="current-password" aria-label="장부 열쇠">
+    <button type="submit">열기</button>
+  </form>
+  <p class="msg" id="msg" aria-live="polite"></p>
+
+  <section id="main" hidden style="display:flex;flex-direction:column;gap:22px">
+    <div>
+      <h2>신청한 닉네임</h2>
+      <p>참가비를 받은 분(또는 분기 패스 멤버) 닉네임을 한 줄에 하나씩. 서재 닉네임과 글자가 같아야 해요. 지우면 한 줄을 더 남길 수 없어요(남긴 한 줄은 그대로).</p>
+      <textarea id="mem" aria-label="신청한 닉네임 목록"></textarea>
+      <div class="row" style="margin-top:8px"><button id="memSave" type="button">신청자 저장</button><span id="memN" style="color:var(--dim)"></span></div>
+    </div>
+    <div>
+      <h2>톡방 글 초안</h2>
+      <textarea id="post" aria-label="톡방 글 초안" style="min-height:90px"></textarea>
+      <div class="row" style="margin-top:8px"><button id="copy" type="button" class="ghost">복사</button></div>
+    </div>
+    <div>
+      <h2>일차별 벽돌 · 줌 출석</h2>
+      <p>금빛 ● 그날 · 갈색 ● 늦게 · 줌 칸을 눌러 출석을 끼우고 빼요. 수료 = <span id="needT"></span></p>
+      <div class="box" style="margin-top:8px"><table id="tbl"></table></div>
+    </div>
+    <div>
+      <h2>오늘 일차 한 줄</h2>
+      <ul class="lines" id="lines"></ul>
+    </div>
+  </section>
+</div>
+<script>window.SEOJAE_API="https://chaekmisa-seojae.espada4897.workers.dev";window.HC_GI=14;</script>
+<script>
+(function(){
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API=(window.SEOJAE_API||"").replace(/\/$/,""), GI=window.HC_GI||14;
+const sget=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, sset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let KEY=sget("seojae-admin")||"", D=null;
+const WK="일월화수목금토";
+const md=s=>{const[y,m,d]=s.split("-").map(Number);const x=new Date(y,m-1,d);return `${m}/${d}(${WK[x.getDay()]})`};
+const post=b=>fetch(API+"/hc/admin",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(Object.assign({key:KEY,gi:GI},b))}).then(r=>r.json());
+function load(){
+  if(!API){$("msg").textContent="서버 주소가 없어요.";return}
+  $("msg").textContent="불러오는 중…";
+  fetch(`${API}/hc/admin?gi=${GI}&key=${encodeURIComponent(KEY)}`,{cache:"no-store"}).then(r=>r.json()).then(r=>{
+    if(r.error){$("msg").textContent=r.error;$("main").hidden=true;return}
+    sset("seojae-admin",KEY);D=r;$("msg").textContent="";$("main").hidden=false;render();
+  }).catch(e=>{$("msg").textContent="불러오지 못했어요: "+e.message});
+}
+function render(){
+  const c=D.cfg,today=D.today;
+  $("h1").textContent=`한책읽기 ${GI}기 · ${c.book} 장부`;
+  $("needT").textContent=`${c.need}일 + 줌 ${c.zoom.length}번`;
+  if(document.activeElement!==$("mem"))$("mem").value=D.members.map(m=>m.who).join("\n");
+  $("memN").textContent=`${D.members.length}명`;
+  const by={};D.lines.forEach(l=>{(by[l.who]=by[l.who]||{})[l.d]=l});
+  const zm={};D.zoom.forEach(z=>{(zm[z.who]=zm[z.who]||{})[z.z]=1});
+  const names=[...new Set(D.members.map(m=>m.who).concat(D.lines.map(l=>l.who)))];
+  let h=`<tr><th class="w">닉네임</th>`+c.sch.map(s=>`<th class="${s[1]===today?"today":""}" title="${md(s[1])} ${esc(s[2])}">${s[0]}</th>`).join("")+c.zoom.map(z=>`<th>${z[0]==="Z1"?"1차 줌":"2차 줌"}</th>`).join("")+`<th>합</th></tr>`;
+  names.forEach(w=>{
+    const mine=by[w]||{},n=Object.keys(mine).length,zn=c.zoom.filter(z=>(zm[w]||{})[z[0]]).length,done=n>=c.need&&zn===c.zoom.length;
+    const isMem=D.members.some(m=>m.who===w);
+    h+=`<tr><td class="w">${esc(w)}${isMem?"":" <small style='color:var(--dim)'>(신청 빠짐)</small>"}</td>`+
+      c.sch.map(s=>{const l=mine[s[0]];return l?`<td class="${l.late?"late":"ok"}" title="${esc(l.x)}">●</td>`:`<td class="no">${s[1]<=today?"·":""}</td>`}).join("")+
+      c.zoom.map(z=>{const on=(zm[w]||{})[z[0]];return `<td><button type="button" class="${on?"":"off"}" data-w="${esc(w)}" data-z="${z[0]}" data-on="${on?0:1}">${on?"✓":"＋"}</button></td>`}).join("")+
+      `<td class="n">${n}${done?" 🎓":""}</td></tr>`;
+  });
+  const cnt=c.sch.map(s=>D.lines.filter(l=>l.d===s[0]).length);
+  h+=`<tr><td class="w">벽돌 수</td>`+cnt.map(n=>`<td class="n">${n||""}</td>`).join("")+c.zoom.map(z=>`<td class="n">${D.zoom.filter(x=>x.z===z[0]).length||""}</td>`).join("")+`<td></td></tr>`;
+  $("tbl").innerHTML=h;
+  // 톡방 글: 어제까지 마지막 일차 벽돌 수 + 오늘 범위
+  const past=c.sch.filter(s=>s[1]<today),cur=c.sch.find(s=>s[1]===today),nxt=c.sch.find(s=>s[1]>today);
+  let t=`🧱 한책읽기 ${GI}기 · ${c.book}\n`;
+  if(past.length){const p=past[past.length-1];t+=`${p[0]}일차 벽돌 ${D.lines.filter(l=>l.d===p[0]).length}장 쌓였어요.\n`}
+  if(cur)t+=`오늘은 ${cur[0]}일차 〈${cur[2]}〉 — 읽고 밤의 서재 한책읽기 방에 한 줄 남겨 주세요.\n`;
+  else if(nxt)t+=`다음은 ${md(nxt[1])} ${nxt[0]}일차 〈${nxt[2]}〉예요. 밀린 한 줄은 일정표에서 '늦게 남기기'로.\n`;
+  t+="👉 https://world.chaekmisa.com/seojae/";
+  if(document.activeElement!==$("post"))$("post").value=t;
+  const show=cur||past[past.length-1];
+  $("lines").innerHTML=show?D.lines.filter(l=>l.d===show[0]).map(l=>`<li>${esc(l.x)} <small>— ${esc(l.who)} · ${show[0]}일차${l.late?" · 늦게":""}</small></li>`).join("")||"<li><small>아직 없어요</small></li>":"<li><small>아직 시작 전이에요</small></li>";
+}
+$("kf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();load()};
+$("memSave").onclick=()=>{const list=$("mem").value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);post({members:list}).then(r=>{$("msg").textContent=r.error?r.error:`신청자 ${r.members}명 저장했어요.`;$("mem").blur();load()})};
+$("tbl").addEventListener("click",e=>{const b=e.target.closest("button[data-z]");if(!b)return;b.disabled=true;post({zoom:{who:b.dataset.w,z:b.dataset.z,on:b.dataset.on==="1"}}).then(r=>{if(r.error)$("msg").textContent=r.error;load()})});
+$("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("post").value).then(()=>{$("msg").textContent="복사했어요."})};
+if(KEY){$("key").value=KEY;load()}
+})();
+</script>
+</body></html>
