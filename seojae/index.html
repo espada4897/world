@@ -660,7 +660,7 @@ function openRooms(){const old=$("roomsF");if(old)old.remove();const f=document.
 // 12/30 한책읽기 바로가기 단추 + 기간(14기 1/11~3/20) 화살표
 const HAN_FROM="2027-01-11",HAN_TO="2027-03-20";
 function hanOn(){const d=new Date(),t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return t>=HAN_FROM&&t<=HAN_TO}
-function openHan(){hanArrow=0;const old=$("hanF");if(old)old.remove();const f=document.createElement("iframe");f.id="hanF";f.title="한책읽기 방";f.style.cssText="flex:1;border:0;width:100%";$("vHan").appendChild(f);f.contentWindow.location.replace("hanchaek/index.html?me="+encodeURIComponent(nick||""));$("vHan").hidden=false;ev("한책읽기 문 엶");$("hanBack").focus()}
+function openHan(){hanArrow=0;const old=$("hanF");if(old)old.remove();const f=document.createElement("iframe");f.id="hanF";f.title="한책읽기 방";f.style.cssText="flex:1;border:0;width:100%";$("vHan").appendChild(f);f.contentWindow.location.replace("hanchaek/index.html?t="+Date.now()+"&me="+encodeURIComponent(nick||""));  /* 12/30 폰 캐시에 옛 방이 남지 않게 */$("vHan").hidden=false;ev("한책읽기 문 엶");$("hanBack").focus()}
 function closeHan(){$("vHan").hidden=true;const f=$("hanF");if(f)f.remove();tick("한책읽기 방에서 서재 복도로 돌아왔어요.")}
 function closeRooms(){$("vRooms").hidden=true;const f=$("roomsF");if(f)f.remove();tick("방들 복도에서 서재 복도로 돌아왔어요.")}
 function openZoom(){$("vZoom").hidden=false;ev("줌 문 엶")}
