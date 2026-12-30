@@ -218,7 +218,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <li><b>오른쪽 탁자</b> 소원 책상</li>
     <li><b>맨 위 문</b> 토요일 줌 모임</li>
     <li><b>복도 오른쪽 문</b> 방들 복도, 내 방</li>
-    <li><b>복도 왼쪽 문</b> 한책읽기 방(그날 범위 한 줄) · 위쪽 🧱 단추로 바로 가도 돼요</li>
+    <li><b>복도 왼쪽 금빛 서가</b> 한책읽기 책(들고 25분 → 그날 한 줄) · <b>그 아래 문</b> 한책읽기 기록(아치·일정·그날의 벽), 위쪽 🧱 단추로도</li>
     <li id="xLeg" hidden><b>열람실 가운데 트리</b> 25분을 마치면 오늘의 장식과 메시지를 달아요 (12월 1~24일)</li>
   </ul>
   <p class="foot">이름표가 금빛인 망토는 닉네임으로 들어온 책미사 회원, 흐린 망토는 책 속 인물이에요. 이름 없이 들어오면 내 기록은 이 기기에만 남아요. 소원과 촛불은 이 기기에만 저장돼요.<br><a href="https://chaekmisa.com" target="_blank" rel="noopener">책미사 독서모임</a> · <a href="https://world.chaekmisa.com/" target="_blank" rel="noopener">책미사 너머</a></p>
@@ -272,6 +272,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <h2>25분 다 읽었어요</h2>
     <p id="doneBook"></p>
     <p class="donen" id="doneN" hidden></p>
+    <p class="donen" id="hcNote" hidden style="color:#f0b45c"></p>
     <textarea id="doneLine" maxlength="120" placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)"></textarea>
     <div class="row"><button class="btn" id="skip" type="button">그냥 일어나기</button><button class="btn solid" id="post" type="button">한 줄 벽에 붙이기</button></div>
   </div>
@@ -410,6 +411,9 @@ const MEET=(()=>{const today=KD(Date.now()),u=(window.SEOJAE_UP||[]).filter(x=>x
   const days=Math.round((Date.parse(u.d)-Date.parse(today))/864e5);if(days>7)return null;
   let i=BOOKS.findIndex(b=>b.t===u.t);if(i<0){BOOKS.push({t:u.t,c:"#e8b04e",who:[]});i=BOOKS.length-1}
   shelfBook["12,22"]=i;return{t:u.t,d:u.d,m:u.m,i,days}})();
+// 12/30 한책읽기 14기(에스파다 "서재에서 사피엔스 읽는 방식으로"): 기간 끝까지 한책읽기 문 바로 위 서가(12,17)에 『사피엔스』 금빛. 들고 25분 = 한책 한 줄 창
+const HAN={gi:14,t:"사피엔스",to:"2027-03-20"};
+const HANB=(()=>{if(KD(Date.now())>HAN.to)return null;let i=BOOKS.findIndex(b=>b.t===HAN.t);if(i<0){BOOKS.push({t:HAN.t,c:"#f0b45c",who:[]});i=BOOKS.length-1}shelfBook["12,17"]=i;return i})();
 const meetDay=()=>MEET?(MEET.days===0?"오늘":MEET.d.slice(5).replace("-","/")):"";
 function prepCount(reads){if(!MEET||!reads)return 0;const end=Date.parse(MEET.d+"T21:00:00+09:00"),st=Date.parse(MEET.d+"T00:00:00+09:00")-7*864e5;return reads.filter(r=>r.book===MEET.t&&r.t>=st&&r.t<end).length}
 const tileAt=(x,y)=>(y<0||y>=MH||x<0||x>=MW)?"#":G[y][x];
@@ -515,6 +519,7 @@ function lightSources(now){
   [[15.9,17],[15.9,21],[15.9,24.6]].forEach(([x,y])=>L.push({x:x*T,y:y*T,r:40,a:.55}));
   [[4,3],[27,3],[3,13],[28,13],[16,9],[9,7],[23,11]].forEach(([x,y])=>L.push({x:x*T,y:y*T,r:70,a:.32}));
   L.push({x:2.4*T,y:7.5*T,r:40,a:.5});
+  if(HANB!==null)L.push({x:12.6*T,y:17.5*T,r:(26+Math.sin(now/700)*5)*fl,a:.8});
   if(MEET)L.push({x:12.6*T,y:22.5*T,r:(30+Math.sin(now/600)*6)*fl,a:.85});
   return L;
 }
@@ -550,6 +555,7 @@ function render(now){
   label("🧱 한책읽기 방",10.2*T,18.4*T,"#f0b45c");
   if(performance.now()<hanArrow){const[ax,ay]=scr(14*T,18.9*T),a=.75+.25*Math.sin(performance.now()/900);ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#f6c46a";ctx.strokeStyle="rgba(4,8,10,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax-16,ay);ctx.lineTo(ax-2,ay-10);ctx.lineTo(ax-2,ay-4);ctx.lineTo(ax+18,ay-4);ctx.lineTo(ax+18,ay+4);ctx.lineTo(ax-2,ay+4);ctx.lineTo(ax-2,ay+10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}  // 12/30 한책읽기 기간엔 들어올 때 문 쪽 금빛 화살표(모양 고정, 밝기만 천천히)
   if(MEET)label(`★ ${meetDay()} ${MEET.m} 모임 책`,12.5*T,21.75*T,"#f0b45c",11);
+  if(HANB!==null)label(`🧱 한책읽기 ${HAN.gi}기 책 →`,10.3*T,17.75*T,"#f0b45c",11);
   // 복도 서가 책 이름은 가까이 가면
   for(const key in shelfBook){const[sx,sy]=key.split(",").map(Number);if(Math.abs(player.y-(sy+.5))<2.2&&player.y>15){ctx.textAlign=sx===12?"left":"right";const[px,py]=scr((sx===12?sx+1:sx)*T,(sy+.8)*T);ctx.font=`11px ${FONT}`;ctx.fillStyle=BOOKS[shelfBook[key]].c;ctx.fillText("『"+BOOKS[shelfBook[key]].t+"』",px+(sx===12?3:-3),py)}}
   ctx.textAlign="center";
@@ -612,12 +618,29 @@ function bye(){leaving=false;player.active=false;player.path=[];
   $("byeSum").textContent=parts.length?"오늘 밤 "+parts.join(", ")+".":"오늘은 서재를 둘러보고 가요.";
   $("byeName").textContent=me.n;$("byeBinder").href="/binder/"+(nick?"?who="+encodeURIComponent(nick):"");$("byeBinder").onclick=()=>ev("바인더로 감");$("whoPill").textContent="문 밖";$("vBye").hidden=false;tick("서재 문을 닫고 나왔어요.")}
 function finish(){$("doneN").hidden=true;const cb=player.carry;if(API&&nick)setTimeout(()=>fetchMe().then(m=>{if(m&&m.total&&!$("vDone").hidden){const pc=MEET&&cb===MEET.t?prepCount(m.reads):0;
-  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;$("vDone").hidden=false;$("doneLine").focus()}
+  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;hcPrep(cb);$("vDone").hidden=false;$("doneLine").focus()}
 $("standUp").onclick=()=>{api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
-$("post").onclick=()=>{const v=$("doneLine").value.trim();$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
+$("post").onclick=()=>{const v=$("doneLine").value.trim();if(hcDay&&v){hcPost(v);return}$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
   if(v){sess.lines++;if(API&&nick){pendingLines.unshift({x:v,n:nick+" ("+me.n+")",b,mine:true});api("/line",{x:v,book:b}).then(()=>setTimeout(poll,500))}else{wall.unshift({x:v,n:me.n,b,mine:true});save()}ev("한 줄 남김");tick("한 줄을 들고 왼쪽 한 줄 벽으로 가서 붙였어요.");goTo(2,7,()=>{openWall()})}else tick("자리에서 일어났어요.")};
 $("skip").onclick=()=>{$("vDone").hidden=true;stand();tick("자리에서 일어났어요. 등이 꺼졌어요.");setTimeout(askTree,300)};
 
+// 12/30 『사피엔스』로 25분을 채우면: 오늘(또는 밀린) 일차가 있으면 한 줄 창이 한책읽기 한 줄로 바뀜 → 한책 서버(/hc/line), 남기면 한책읽기 방(기록장)이 열림
+let hcDay=null;
+function hcReset(){hcDay=null;$("post").textContent="한 줄 벽에 붙이기";$("doneLine").placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)";$("hcNote").hidden=true}
+function hcPrep(cb){hcReset();if(HANB===null||cb!==HAN.t)return;const note=t=>{$("hcNote").textContent=t;$("hcNote").hidden=false};
+  if(!API||!nick){note("닉네임으로 들어오면 이 한 줄이 한책읽기 기록(아치)에 쌓여요.");return}
+  fetch(API+"/hc?gi="+HAN.gi+"&who="+encodeURIComponent(nick),{cache:"no-store"}).then(r=>r.json()).then(r=>{if(!r||r.error||$("vDone").hidden)return;const c=r.cfg,td=r.today,mine=new Set((r.mine||[]).map(m=>m.d));
+    if(td<c.start){note(`한책읽기는 ${+c.start.slice(5,7)}/${+c.start.slice(8)}에 시작해요. 그날부터 이 한 줄이 한책읽기 기록에 쌓여요.`);return}
+    if(td>c.end)return;
+    const cur=c.sch.find(s=>s[1]===td),miss=c.sch.filter(s=>s[1]<=td&&!mine.has(s[0]));const pick=cur&&!mine.has(cur[0])?cur:miss[miss.length-1];
+    if(!pick){note(cur?`${cur[0]}일차 한 줄은 이미 남겼어요. 고치려면 한책읽기 방에서.`:"오늘은 새 장이 없어요. 밀린 한 줄도 없어요.");return}
+    hcDay=pick[0];$("post").textContent=`한책읽기 ${pick[0]}일차 한 줄 남기기`;$("doneLine").placeholder=`${pick[2]} — 마음에 남은 문장이나 생각 한 줄`;
+    note(`🧱 한책읽기 ${pick[0]}일차 · ${pick[2]}`+(pick[1]<td?" (늦게 남기기)":""))}).catch(()=>{})}
+function hcPost(v){const d=hcDay;$("post").disabled=true;
+  fetch(API+"/hc/line",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({who:nick,dev,gi:HAN.gi,d,x:v})}).then(r=>r.json()).then(r=>{
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");$("vDone").hidden=true;stand();sess.lines++;ev("한책 한 줄 남김");hcReset();
+    tick(`<span>${d}일차</span> 벽돌을 한책읽기 아치에 끼웠어요. 한책읽기 방에서 다른 분들의 한 줄이 열려요.`);setTimeout(openHan,400)})
+  .catch(e=>{$("hcNote").textContent="남기지 못했어요: "+(e.message||e);$("hcNote").hidden=false}).finally(()=>{$("post").disabled=false})}
 function nearAction(){
   if(!player.active||player.sitting)return null;
   const px=Math.floor(player.x),py=Math.floor(player.y);
@@ -633,7 +656,7 @@ function nearAction(){
   if(py>=24&&(px===15||px===16))return{l:"서재에서 나가기",f:leave};
   return null;
 }
-function book(i){const t=BOOKS[i].t,mb=MEET&&i===MEET.i;if(mb&&player.carry!==t){const r=bookPlain(i);return{l:r.l+" ★",f:()=>{r.f();ev("모임 책 꺼냄");tick(`『${t}』을(를) 들었어요. ${meetDay()} ${MEET.m} 모임 책이에요. 이 책으로 25분을 채우면 바인더의 모임 카드에 <span>별</span>이 하나 붙어요.`)}}}return bookPlain(i)}
+function book(i){const t=BOOKS[i].t,mb=MEET&&i===MEET.i;if(HANB!==null&&i===HANB&&player.carry!==t){const r=bookPlain(i);return{l:r.l+" 🧱",f:()=>{r.f();ev("한책 책 꺼냄");tick(`『${t}』을(를) 들었어요. 한책읽기 ${HAN.gi}기 책이에요. 이 책으로 25분을 채우면 오늘 일차 한 줄을 남길 수 있어요.`)}}}if(mb&&player.carry!==t){const r=bookPlain(i);return{l:r.l+" ★",f:()=>{r.f();ev("모임 책 꺼냄");tick(`『${t}』을(를) 들었어요. ${meetDay()} ${MEET.m} 모임 책이에요. 이 책으로 25분을 채우면 바인더의 모임 카드에 <span>별</span>이 하나 붙어요.`)}}}return bookPlain(i)}
 function bookPlain(i){const t=BOOKS[i].t;if(player.carry===t)return{l:`『${t}』 서가에 꽂기`,f:()=>{player.carry=null;tick("책을 서가에 다시 꽂았어요.")}};return{l:`『${t}』 꺼내 들기`,f:()=>{player.carry=t;ev("책 꺼냄");tick(`『${t}』을(를) 들었어요. 이제 열람실 빈 책상으로 가 보세요.`)}}}
 let lastAct="";
 function refreshAct(){const a=nearAction(),b=$("act");if(!a){if(!b.hidden){b.hidden=true;lastAct=""}$("hint").hidden=false;return}if(a.l!==lastAct){b.textContent=a.l;lastAct=a.l}b.hidden=false;b.onclick=()=>{a.f();lastAct=""};$("hint").hidden=true}
