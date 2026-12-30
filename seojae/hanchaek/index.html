@@ -104,6 +104,18 @@ ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .fresh{animation:in 1.6s ease-out}
 @keyframes in{from{opacity:0}to{opacity:1}}
+/* 12/30 방을 크게, 아치·일정은 메뉴로 */
+.wrap{max-width:1400px}
+header{padding-top:12px}
+h1{font-size:clamp(20px,2.6vw,28px)}
+#sub{margin:2px 0 0;font-size:13px;color:var(--dim)}
+.stage{aspect-ratio:auto;height:calc(100dvh - 130px);min-height:340px;max-height:none}
+.hud-l{display:flex;gap:6px;align-items:center;min-width:0}
+.pill.mbtn{pointer-events:auto;cursor:pointer;color:var(--paper);font:inherit;font-size:13px;min-height:32px}
+.pill.mbtn:hover{border-color:var(--lamp);color:var(--lamp)}
+.card.wide{max-width:640px}
+.card .sch{max-height:none}
+@media (max-width:600px){.stage{height:auto;min-height:0;display:flex;flex-direction:column}#cv{aspect-ratio:22/13;order:1}.hud-top{position:static;order:0;flex-wrap:wrap;margin:0 0 6px;padding:0}.hud-bot,.seat{order:2}.pill.mbtn{font-size:11px;min-height:26px;padding:2px 8px}}
 </style>
 </head>
 <script>window.SEOJAE_API="https://chaekmisa-seojae.espada4897.workers.dev";window.HC_GI=14;</script>
@@ -120,7 +132,7 @@ ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap
 <div class="stage">
   <canvas id="cv" aria-label="한책읽기 방 그림: 칠판, 긴 책상, 오늘 한 줄을 남긴 회원들"></canvas>
   <div class="hud-top">
-    <span class="pill" id="hudL"></span>
+    <span class="hud-l"><span class="pill" id="hudL"></span><button class="pill mbtn" id="archBtn" type="button">🧱 내 아치</button><button class="pill mbtn" id="schBtn" type="button">📅 일정</button></span>
     <span class="pill" id="hudR"></span>
   </div>
   <div class="hud-bot" id="hudBot">
@@ -137,8 +149,11 @@ ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap
 </div>
 <p class="ticker" id="tick" aria-live="polite"></p>
 
-<div class="cols">
-  <section class="panel">
+<p class="note">누구나 앉아 읽고 한 줄을 남길 수 있어요. 완독증은 한책읽기를 신청하신 분 기준으로 셉니다. 한 줄은 일차마다 하나(고치면 덮어써요), 다른 분 한 줄은 내가 그 일차에 남긴 뒤에 보여요. 줌 출석은 방장이 장부에서 끼워요.</p>
+</div>
+
+<div class="veil" id="vArch" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-label="내가 쌓는 아치">
     <h2>내가 쌓는 아치</h2>
     <p class="s" id="archS"></p>
     <svg id="arch" viewBox="0 0 320 220" role="img" aria-label="벽돌 아치"></svg>
@@ -150,14 +165,17 @@ ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap
       <li><i style="border:1px dashed rgba(236,228,209,.4)"></i>아직</li>
     </ul>
     <p class="s" style="margin-top:12px"><button class="btn solid" id="certBtn" type="button" hidden>수료증 보기</button></p>
-  </section>
-  <section class="panel">
+    <div class="row"><button class="btn" id="archNo" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div class="veil" id="vSch" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="schH">
     <h2 id="schH">일정</h2>
     <p class="s" id="schS"></p>
     <ol class="sch" id="sch"></ol>
-  </section>
-</div>
-<p class="note">누구나 앉아 읽고 한 줄을 남길 수 있어요. 완독증은 한책읽기를 신청하신 분 기준으로 셉니다. 한 줄은 일차마다 하나(고치면 덮어써요), 다른 분 한 줄은 내가 그 일차에 남긴 뒤에 보여요. 줌 출석은 방장이 장부에서 끼워요.</p>
+    <div class="row"><button class="btn" id="schNo" type="button">닫기</button></div>
+  </div>
 </div>
 
 <div class="veil" id="vWrite" hidden>
@@ -262,9 +280,9 @@ function greet(){
 }
 
 /* ---------- 그림 ---------- */
-const T=16,W=22,H=13,cv=$("cv"),ctx=cv.getContext("2d");
-let scale=1,dpr=1;
-function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));scale=cv.width/(W*T);draw()}
+const T=16,W=26,H=13,OX=2,cv=$("cv")  /* 12/30 방을 넓힘: 바닥 26칸, 칠판·책상은 가운데(OX) */,ctx=cv.getContext("2d");
+let scale=1,dpr=1,offX=0,offY=0;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const vw=innerWidth<=600?W-2*OX:W;scale=Math.min(cv.width/(vw*T),cv.height/(H*T));offX=(cv.width-W*T*scale)/2;offY=(cv.height-H*T*scale)/2;draw()}
 const SEATS=[[6,5.6],[9,5.6],[12,5.6],[15,5.6],[7.5,9.4],[10.5,9.4],[13.5,9.4]];
 const PAL=["#3d4a52","#4a3d52","#3b4d43","#52443a","#3a4458","#4d3b3f","#3f4a3a","#4b4436"];
 const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
@@ -314,15 +332,17 @@ function walk(){if(walkT)return;walkT=setInterval(()=>{if(me.going===null||!me.p
   let v=.32;while(v>0&&me.path.length){const[tx,ty]=me.path[0];const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy);
     if(d<=v){me.x=tx;me.y=ty;me.path.shift();v-=d}else{me.x+=dx/d*v;me.y+=dy/d*v;v=0}}
   if(!me.path.length){clearInterval(walkT);walkT=null;arrive()}draw()},50)}
-cv.addEventListener("click",e=>{if(me.seat!==null||me.going!==null)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+cv.addEventListener("click",e=>{if(me.seat!==null||me.going!==null)return;const r=cv.getBoundingClientRect(),k=cv.width/r.width,x=((e.clientX-r.left)*k-offX)/scale/T-OX,y=((e.clientY-r.top)*k-offY)/scale/T;
   let best=null,bd=1.6;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];const d=Math.hypot(sx-x,(sy<7?sy-.5:sy+.4)-y);if(d<bd){bd=d;best=i}});
   if(best!==null)goSit(best);else if(y>6&&y<9.2&&x>4&&x<18)goSit(null);else tick("책상 앞 빈자리를 누르면 걸어가 앉아요.")});
 function draw(now){
   now=now||performance.now();
-  ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#05090b";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,offX,offY);ctx.imageSmoothingEnabled=false;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x*T,Y=y*T;
     if(y<3||x===0||x===W-1){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);if(y===2&&x>0&&x<W-1){ctx.fillStyle="#24343a";ctx.fillRect(X,Y+10,T,6);ctx.fillStyle="#2e4249";ctx.fillRect(X,Y+10,T,1)}}
     else{ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T)}}
+  ctx.translate(OX*T,0);
   ctx.fillStyle="#5e4026";ctx.fillRect(10*T,12*T,2*T,T);ctx.fillStyle="#7a5530";ctx.fillRect(10*T+2,12*T+2,2*T-4,T-2);
   const bx=5*T,by=6,bw=12*T,bh=2.3*T;
   ctx.fillStyle="#5e4026";ctx.fillRect(bx-3,by-3,bw+6,bh+6);ctx.fillStyle="#1a2a26";ctx.fillRect(bx,by,bw,bh);
@@ -348,7 +368,7 @@ function draw(now){
   // 빈 책상 자리 표시(앉기 전)
   if(me.seat===null&&me.going===null){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];ctx.strokeRect(sx*T-5,(sy<7?sy*T-12:sy*T+1),10,10)})}
   const fl=1+Math.sin(now/1400)*.03;
-  ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(0,0,W*T,H*T);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(-OX*T,0,W*T,H*T);ctx.restore();
   ctx.save();ctx.globalCompositeOperation="lighter";
   const glow=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*fl);g.addColorStop(0,`rgba(240,180,92,${a})`);g.addColorStop(1,"rgba(240,180,92,0)");ctx.fillStyle=g;ctx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2)};
   glow(11*T,2.2*T,70,.20);
@@ -467,6 +487,10 @@ function openWall(d){
 $("lNo").onclick=()=>{$("vWall").hidden=true};
 $("write").onclick=()=>{const tr=todayRead();if(tr)openWrite(tr.d)};
 $("wallBtn").onclick=()=>openWall(null);
+$("archBtn").onclick=()=>{$("vArch").hidden=false;$("archNo").focus();ev("아치 봄")};
+$("schBtn").onclick=()=>{$("vSch").hidden=false;const t=document.querySelector("#sch li.today");if(t)t.scrollIntoView({block:"center"});$("schNo").focus();ev("일정 봄")};
+$("archNo").onclick=()=>{$("vArch").hidden=true};
+$("schNo").onclick=()=>{$("vSch").hidden=true};
 $("sitBtn").onclick=()=>goSit(null);
 $("standUp").onclick=()=>standUp("자리에서 일어났어요. 책상 등이 꺼졌어요.");
 $("seatWrite").onclick=()=>{const tr=todayRead();if(tr)openWrite(tr.d)};
@@ -486,7 +510,7 @@ function cert(){
 $("certBtn").onclick=()=>{back=false;cert();$("vCert").hidden=false;$("cNo").focus();ev("수료증 봄")};
 $("flip").onclick=()=>{back=!back;cert()};
 $("cNo").onclick=()=>{$("vCert").hidden=true};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")["vWrite","vWall","vCert"].forEach(i=>$(i).hidden=true)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["vWrite","vWall","vCert","vArch","vSch"].forEach(i=>$(i).hidden=true)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&C)load()});
 
 new ResizeObserver(resize).observe(cv);
