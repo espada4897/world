@@ -115,7 +115,7 @@ h1{font-size:clamp(20px,2.6vw,28px)}
 .pill.mbtn:hover{border-color:var(--lamp);color:var(--lamp)}
 .card.wide{max-width:640px}
 .card .sch{max-height:none}
-@media (max-width:600px){.stage{height:auto;min-height:0;display:flex;flex-direction:column}#cv{aspect-ratio:22/13;order:1}.hud-top{position:static;order:0;flex-wrap:wrap;margin:0 0 6px;padding:0}.hud-bot,.seat{order:2}.pill.mbtn{font-size:11px;min-height:26px;padding:2px 8px}}
+@media (max-width:600px){.stage{height:auto;min-height:0;display:flex;flex-direction:column}#cv{aspect-ratio:22/18;order:1}.hud-top{position:static;order:0;flex-wrap:wrap;margin:0 0 6px;padding:0}.hud-bot,.seat{order:2}.pill.mbtn{font-size:11px;min-height:26px;padding:2px 8px}}
 </style>
 </head>
 <script>window.SEOJAE_API="https://chaekmisa-seojae.espada4897.workers.dev";window.HC_GI=14;</script>
@@ -280,10 +280,15 @@ function greet(){
 }
 
 /* ---------- 그림 ---------- */
-const T=16,W=26,H=13,OX=2,cv=$("cv")  /* 12/30 방을 넓힘: 바닥 26칸, 칠판·책상은 가운데(OX) */,ctx=cv.getContext("2d");
+const T=16,W=26,H=18,OX=2,cv=$("cv")  /* 12/30 방을 넓힘: 바닥 26칸, 칠판·책상은 가운데(OX) */,ctx=cv.getContext("2d");
 let scale=1,dpr=1,offX=0,offY=0;
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const vw=innerWidth<=600?W-2*OX:W;scale=Math.min(cv.width/(vw*T),cv.height/(H*T));offX=(cv.width-W*T*scale)/2;offY=(cv.height-H*T*scale)/2;draw()}
-const SEATS=[[6,5.6],[9,5.6],[12,5.6],[15,5.6],[7.5,9.4],[10.5,9.4],[13.5,9.4]];
+// 12/30 긴 책상 둘 × 위아래 8자리 = 32자리(회원 32명, 에스파다 "최소 15자리 이상")
+const TABLES=[{x:0,y:5,w:22,h:1.8},{x:0,y:11,w:22,h:1.8}];
+const SEATS=[];[[1,false],[0,false],[1,true],[0,true]].forEach(([ti,top])=>{const t=TABLES[ti];for(let k=0;k<8;k++)SEATS.push([1.4+k*2.75,top?t.y-.7:t.y+t.h+.5,top,ti])});
+const isTop=i=>SEATS[i][2], tbl=i=>TABLES[SEATS[i][3]];
+const lampY=i=>isTop(i)?tbl(i).y*T+3:(tbl(i).y+tbl(i).h)*T-9, glowY=i=>isTop(i)?tbl(i).y*T+5:(tbl(i).y+tbl(i).h)*T-6;
+const nameY=i=>isTop(i)?SEATS[i][1]*T-17:SEATS[i][1]*T+14;
 const PAL=["#3d4a52","#4a3d52","#3b4d43","#52443a","#3a4458","#4d3b3f","#3f4a3a","#4b4436"];
 const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 function cloak(fx,fy,tn,me,sit){
@@ -302,13 +307,15 @@ function seated(){  // 오늘 한 줄을 남긴 다른 분들(내 자리는 빼�
   return S.todayWho.filter(m=>m!==WHO).slice(0,free.length).map((m,k)=>({m,i:free[k]}));
 }
 /* ---------- 나: 문에서 걸어가 책상에 앉고 25분(12/30, 에스파다 "책상까지 가서 앉고 시간 카운터") ---------- */
-const DOOR=[11,11.9],MIN=25,SKEY="hc-seat-"+GI;
+const DOOR=[11,17],MIN=25,SKEY="hc-seat-"+GI;
 const me={x:DOOR[0],y:DOOR[1],path:[],seat:null,until:0,going:null};
-const seatXY=i=>{const[sx,sy]=SEATS[i];return[sx,sy+(sy<7?0:6/T)]};
+const seatXY=i=>{const[sx,sy]=SEATS[i];return[sx,sy+(isTop(i)?0:6/T)]};
 const takenBy=()=>new Set(seated().map(o=>o.i));
 function freeSeats(){const t=takenBy();return SEATS.map((_,i)=>i).filter(i=>!t.has(i)&&i!==me.seat)}
-function routeTo(i){const[sx,sy]=seatXY(i);const side=sx<11?2.6:19.4;
-  return SEATS[i][1]<7?[[me.x,11.4],[side,11.4],[side,sy],[sx,sy]]:[[sx,11.4],[sx,sy]]}
+function routeTo(i){const[sx,sy]=seatXY(i),side=sx<11?-.9:22.9,ti=SEATS[i][3],top=isTop(i),A=15.8;
+  if(ti===1&&!top)return[[me.x,A],[sx,A],[sx,sy]];
+  if(ti===0&&top)return[[me.x,A],[side,A],[side,sy],[sx,sy]];
+  return[[me.x,A],[side,A],[side,8.9],[sx,8.9],[sx,sy]]}
 function goSit(i){if(me.seat!==null||me.going!==null)return;if(i==null){const f=freeSeats();if(!f.length){tick("빈 책상이 없어요.");return}i=f[0]}
   me.going=i;me.path=routeTo(i);tick("등불을 들고 빈 책상으로 걸어가는 중…");$("sitBtn").disabled=true;
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){const[sx,sy]=seatXY(i);me.x=sx;me.y=sy;me.path=[];arrive();draw()}else walk()}
@@ -333,8 +340,8 @@ function walk(){if(walkT)return;walkT=setInterval(()=>{if(me.going===null||!me.p
     if(d<=v){me.x=tx;me.y=ty;me.path.shift();v-=d}else{me.x+=dx/d*v;me.y+=dy/d*v;v=0}}
   if(!me.path.length){clearInterval(walkT);walkT=null;arrive()}draw()},50)}
 cv.addEventListener("click",e=>{if(me.seat!==null||me.going!==null)return;const r=cv.getBoundingClientRect(),k=cv.width/r.width,x=((e.clientX-r.left)*k-offX)/scale/T-OX,y=((e.clientY-r.top)*k-offY)/scale/T;
-  let best=null,bd=1.6;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];const d=Math.hypot(sx-x,(sy<7?sy-.5:sy+.4)-y);if(d<bd){bd=d;best=i}});
-  if(best!==null)goSit(best);else if(y>6&&y<9.2&&x>4&&x<18)goSit(null);else tick("책상 앞 빈자리를 누르면 걸어가 앉아요.")});
+  let best=null,bd=2.2;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];const d=Math.hypot(sx-x,(isTop(i)?sy-.5:sy+.4)-y);if(d<bd){bd=d;best=i}});
+  if(best!==null)goSit(best);else tick("책상 앞 빈자리(금빛 네모)를 누르면 걸어가 앉아요.")});
 function draw(now){
   now=now||performance.now();
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#05090b";ctx.fillRect(0,0,cv.width,cv.height);
@@ -343,7 +350,7 @@ function draw(now){
     if(y<3||x===0||x===W-1){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);if(y===2&&x>0&&x<W-1){ctx.fillStyle="#24343a";ctx.fillRect(X,Y+10,T,6);ctx.fillStyle="#2e4249";ctx.fillRect(X,Y+10,T,1)}}
     else{ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T)}}
   ctx.translate(OX*T,0);
-  ctx.fillStyle="#5e4026";ctx.fillRect(10*T,12*T,2*T,T);ctx.fillStyle="#7a5530";ctx.fillRect(10*T+2,12*T+2,2*T-4,T-2);
+  ctx.fillStyle="#5e4026";ctx.fillRect(10*T,(H-1)*T,2*T,T);ctx.fillStyle="#7a5530";ctx.fillRect(10*T+2,(H-1)*T+2,2*T-4,T-2);
   const bx=5*T,by=6,bw=12*T,bh=2.3*T;
   ctx.fillStyle="#5e4026";ctx.fillRect(bx-3,by-3,bw+6,bh+6);ctx.fillStyle="#1a2a26";ctx.fillRect(bx,by,bw,bh);
   ctx.fillStyle="#7a5530";ctx.fillRect(bx-3,by+bh+1,bw+6,3);ctx.fillStyle="#ece4d1";ctx.fillRect(bx+bw-30,by+bh-1,6,2);
@@ -356,33 +363,33 @@ function draw(now){
     else if(zt&&zt.kind==="zoom"){l1="오늘 "+zLabel(zt.d);l2=zt.t.split(" · ")[1]||"";l3="줌에 오시면 방장이 장부에서 돌을 끼워요"}
     else{l1=rt?rt.t.split(" · ")[0]:"오늘은 쉬는 날";l2=nr?`다음 ${nr.d}일차 ${fmt(nr.date)}`:"";l3=nr?nr.t:""}
   }
-  const tx=4*T,ty=6.4*T,tw=14*T,th=2.2*T;
-  ctx.fillStyle="#2a1e14";ctx.fillRect(tx,ty+th-3,tw,5);ctx.fillStyle="#634630";ctx.fillRect(tx,ty,tw,th);ctx.fillStyle="#7b5a3d";ctx.fillRect(tx,ty,tw,2);
-  [[5.2,7.1],[8.3,7.3],[11.6,7.0],[14.8,7.2]].forEach(([x,y])=>{ctx.fillStyle="#e7dcc0";ctx.fillRect(x*T,y*T,9,6);ctx.fillStyle="#cfc2a2";ctx.fillRect(x*T+4,y*T,1,6)});
+  TABLES.forEach((t,j)=>{const tx=t.x*T,ty=t.y*T,tw=t.w*T,th=t.h*T;
+    ctx.fillStyle="#2a1e14";ctx.fillRect(tx,ty+th-3,tw,5);ctx.fillStyle="#634630";ctx.fillRect(tx,ty,tw,th);ctx.fillStyle="#7b5a3d";ctx.fillRect(tx,ty,tw,2);
+    for(let k=0;k<6;k++){const x=(2.2+k*3.5+(j?1.2:0))*T,y=ty+th/2-3+((k+j)%2?2:-1);ctx.fillStyle="#e7dcc0";ctx.fillRect(x,y,9,6);ctx.fillStyle="#cfc2a2";ctx.fillRect(x+4,y,1,6)}});
   const who=C?seated():[];const tr=C?todayRead():null;
   who.forEach(({m,i})=>{const[sx,sy]=SEATS[i];const X=sx*T,Y=sy*T;
-    ctx.fillStyle="#c99a52";ctx.fillRect(X+5,(sy<7?ty+3:ty+th-9),4,5);
-    cloak(X,Y+(sy<7?0:6),tint(m),false,true)});
-  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];ctx.fillStyle="#f6c46a";ctx.fillRect(sx*T+5,(sy<7?ty+3:ty+th-9),4,5);cloak(sx*T,sy*T+(sy<7?0:6),WHO?tint(WHO):"#33393c",true,true)}
+    ctx.fillStyle="#c99a52";ctx.fillRect(X+5,lampY(i),4,5);
+    cloak(X,Y+(isTop(i)?0:6),tint(m),false,true)});
+  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];ctx.fillStyle="#f6c46a";ctx.fillRect(sx*T+5,lampY(me.seat),4,5);cloak(sx*T,sy*T+(isTop(me.seat)?0:6),WHO?tint(WHO):"#33393c",true,true)}
   else cloak(me.x*T,me.y*T,WHO?tint(WHO):"#33393c",true,false);
   // 빈 책상 자리 표시(앉기 전)
-  if(me.seat===null&&me.going===null){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];ctx.strokeRect(sx*T-5,(sy<7?sy*T-12:sy*T+1),10,10)})}
+  if(me.seat===null&&me.going===null){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];ctx.strokeRect(sx*T-5,(isTop(i)?sy*T-12:sy*T+1),10,10)})}
   const fl=1+Math.sin(now/1400)*.03;
   ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(-OX*T,0,W*T,H*T);ctx.restore();
   ctx.save();ctx.globalCompositeOperation="lighter";
   const glow=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*fl);g.addColorStop(0,`rgba(240,180,92,${a})`);g.addColorStop(1,"rgba(240,180,92,0)");ctx.fillStyle=g;ctx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2)};
   glow(11*T,2.2*T,70,.20);
-  who.forEach(({i})=>{const[sx,sy]=SEATS[i];glow(sx*T+7,(sy<7?ty+5:ty+th-6),34,.22)});
-  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];glow(sx*T+7,(sy<7?ty+5:ty+th-6),46,.34)}else glow(me.x*T+6,me.y*T-4,30,.26);
+  who.forEach(({i})=>{const[sx]=SEATS[i];glow(sx*T+7,glowY(i),34,.22)});
+  if(me.seat!==null){const[sx]=SEATS[me.seat];glow(sx*T+7,glowY(me.seat),46,.34)}else glow(me.x*T+6,me.y*T-4,30,.26);
   ctx.restore();
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ece4d1";
   ctx.font="700 9px 'Gowun Batang',serif";ctx.fillText(l1,bx+bw/2,by+9);
   ctx.font="700 11px 'Gowun Batang',serif";ctx.fillText(l2,bx+bw/2,by+21);
   ctx.fillStyle="#8fa3a3";ctx.font="6px 'IBM Plex Sans KR',sans-serif";ctx.fillText(l3,bx+bw/2,by+31);
   ctx.font="600 6px 'IBM Plex Sans KR',sans-serif";ctx.textAlign="center";
-  who.forEach(({m,i})=>{const[sx,sy]=SEATS[i];ctx.fillStyle="#f3d29a";ctx.fillText(m,sx*T,sy<7?sy*T-17:sy*T+14)});
+  who.forEach(({m,i})=>{const[sx]=SEATS[i];ctx.fillStyle="#f3d29a";ctx.fillText(m,sx*T,nameY(i))});
   const myName=WHO||"나";ctx.fillStyle="#f6c46a";
-  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];ctx.fillText(myName+" · "+mmss(me.until-Date.now()),sx*T,sy<7?sy*T-17:sy*T+14)}else ctx.fillText(myName,me.x*T,me.y*T-17);
+  if(me.seat!==null){const[sx]=SEATS[me.seat];ctx.fillText(myName+" · "+mmss(me.until-Date.now()),sx*T,nameY(me.seat))}else ctx.fillText(myName,me.x*T,me.y*T-17);
 }
 let raf;function loop(t){draw(t);raf=requestAnimationFrame(loop)}
 
