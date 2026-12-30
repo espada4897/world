@@ -60,7 +60,8 @@ ul.lines small{color:var(--dim)}
     </div>
     <div>
       <h2>일차별 벽돌 · 줌 출석</h2>
-      <p>금빛 ● 그날 · 갈색 ● 늦게 · 줌 칸을 눌러 출석을 끼우고 빼요. 수료 = <span id="needT"></span></p>
+      <p>금빛 ● 그날 · 갈색 ● 늦게 · 줌 칸을 눌러 출석을 끼우고 빼요. 수료 = <span id="needT"></span> (신청자만 🎓)</p>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer"><input type="checkbox" id="onlyMem"> 신청자만 보기 <small style="color:var(--dim)">(누구나 한 줄을 남겨요 · 취합은 여기서)</small></label>
       <div class="box" style="margin-top:8px"><table id="tbl"></table></div>
     </div>
     <div>
@@ -96,17 +97,18 @@ function render(){
   $("memN").textContent=`${D.members.length}명`;
   const by={};D.lines.forEach(l=>{(by[l.who]=by[l.who]||{})[l.d]=l});
   const zm={};D.zoom.forEach(z=>{(zm[z.who]=zm[z.who]||{})[z.z]=1});
-  const names=[...new Set(D.members.map(m=>m.who).concat(D.lines.map(l=>l.who)))];
+  const memSet=new Set(D.members.map(m=>m.who)),only=$("onlyMem").checked;
+  const names=[...new Set(D.members.map(m=>m.who).concat(D.lines.map(l=>l.who)))].filter(w=>!only||memSet.has(w));
   let h=`<tr><th class="w">닉네임</th>`+c.sch.map(s=>`<th class="${s[1]===today?"today":""}" title="${md(s[1])} ${esc(s[2])}">${s[0]}</th>`).join("")+c.zoom.map(z=>`<th>${z[0]==="Z1"?"1차 줌":"2차 줌"}</th>`).join("")+`<th>합</th></tr>`;
   names.forEach(w=>{
-    const mine=by[w]||{},n=Object.keys(mine).length,zn=c.zoom.filter(z=>(zm[w]||{})[z[0]]).length,done=n>=c.need&&zn===c.zoom.length;
+    const mine=by[w]||{},n=Object.keys(mine).length,zn=c.zoom.filter(z=>(zm[w]||{})[z[0]]).length,done=n>=c.need&&zn===c.zoom.length&&D.members.some(m=>m.who===w);
     const isMem=D.members.some(m=>m.who===w);
-    h+=`<tr><td class="w">${esc(w)}${isMem?"":" <small style='color:var(--dim)'>(신청 빠짐)</small>"}</td>`+
+    h+=`<tr><td class="w">${esc(w)}${isMem?"":" <small style='color:var(--dim)'>(신청 안 함)</small>"}</td>`+
       c.sch.map(s=>{const l=mine[s[0]];return l?`<td class="${l.late?"late":"ok"}" title="${esc(l.x)}">●</td>`:`<td class="no">${s[1]<=today?"·":""}</td>`}).join("")+
       c.zoom.map(z=>{const on=(zm[w]||{})[z[0]];return `<td><button type="button" class="${on?"":"off"}" data-w="${esc(w)}" data-z="${z[0]}" data-on="${on?0:1}">${on?"✓":"＋"}</button></td>`}).join("")+
       `<td class="n">${n}${done?" 🎓":""}</td></tr>`;
   });
-  const cnt=c.sch.map(s=>D.lines.filter(l=>l.d===s[0]).length);
+  const cnt=c.sch.map(s=>D.lines.filter(l=>l.d===s[0]&&(!only||memSet.has(l.who))).length);
   h+=`<tr><td class="w">벽돌 수</td>`+cnt.map(n=>`<td class="n">${n||""}</td>`).join("")+c.zoom.map(z=>`<td class="n">${D.zoom.filter(x=>x.z===z[0]).length||""}</td>`).join("")+`<td></td></tr>`;
   $("tbl").innerHTML=h;
   // 톡방 글: 어제까지 마지막 일차 벽돌 수 + 오늘 범위
@@ -121,6 +123,7 @@ function render(){
   $("lines").innerHTML=show?D.lines.filter(l=>l.d===show[0]).map(l=>`<li>${esc(l.x)} <small>— ${esc(l.who)} · ${show[0]}일차${l.late?" · 늦게":""}</small></li>`).join("")||"<li><small>아직 없어요</small></li>":"<li><small>아직 시작 전이에요</small></li>";
 }
 $("kf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();load()};
+$("onlyMem").onchange=()=>render();
 $("memSave").onclick=()=>{const list=$("mem").value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);post({members:list}).then(r=>{$("msg").textContent=r.error?r.error:`신청자 ${r.members}명 저장했어요.`;$("mem").blur();load()})};
 $("tbl").addEventListener("click",e=>{const b=e.target.closest("button[data-z]");if(!b)return;b.disabled=true;post({zoom:{who:b.dataset.w,z:b.dataset.z,on:b.dataset.on==="1"}}).then(r=>{if(r.error)$("msg").textContent=r.error;load()})});
 $("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("post").value).then(()=>{$("msg").textContent="복사했어요."})};
