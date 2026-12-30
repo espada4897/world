@@ -280,7 +280,7 @@ function greet(){
 }
 
 /* ---------- 그림: 걸어 다니는 방(12/30, 에스파다 "밤의 서재처럼 걸어서 자리에, 책상 따로, 벽에 지난 한책 책들") ---------- */
-const T=16,MW=28,MH=20,cv=$("cv"),ctx=cv.getContext("2d");
+const T=16,MW=40,MH=28,cv=$("cv"),ctx=cv.getContext("2d");
 let scale=1,dpr=1,offX=0,offY=0,camL=0,camT=0,follow=false;
 // 지난 한책읽기 책(책미사개발 data/한책읽기/기수.csv에서 옮김 — 기수가 끝나면 한 줄 더함)
 const PAST=[[1,"엔드 오브 타임","브라이언 그린","2022.6–7"],[2,"지구는 괜찮아, 우리가 문제지","곽재식","2022.8–9"],[3,"뇌 과학의 모든 역사","매튜 코브","2022.10–11"],
@@ -290,20 +290,28 @@ const PAST=[[1,"엔드 오브 타임","브라이언 그린","2022.6–7"],[2,"�
 const SPINE=["#7a3b2e","#2e5a4a","#3b4a7a","#7a6a2e","#5a2e5a","#2e6a7a","#6a4a2e","#4a6a2e","#7a2e4a","#2e4a5a","#5a5a2e","#3a3a6a","#6a2e2e","#9a7a3a"];
 // 지도: # 벽 · . 바닥 · S 책장 · D 책상 · c 의자 · E 문
 const G=Array.from({length:MH},(_,y)=>Array.from({length:MW},(_,x)=>(y<3||y===MH-1||x===0||x===MW-1)?"#":"."));
-G[MH-1][13]="E";G[MH-1][14]="E";
+G[MH-1][19]="E";G[MH-1][20]="E";
 const UNITS=[];const unit=(cells,side)=>{UNITS.push({cells,side});cells.forEach(([x,y])=>G[y][x]="S")};
-[14,11,8,5].forEach(y=>unit([[1,y],[1,y+1],[1,y+2]],"L"));            // 왼쪽 벽, 아래에서 위로 1~4기
-[2,5,8].forEach(x=>unit([[x,3],[x+1,3],[x+2,3]],"T"));                 // 윗벽 왼쪽 5~7기
-[17,20,23].forEach(x=>unit([[x,3],[x+1,3],[x+2,3]],"T"));              // 윗벽 오른쪽 8~10기
-[5,8,11,14].forEach(y=>unit([[26,y],[26,y+1],[26,y+2]],"R"));         // 오른쪽 벽, 위에서 아래로 11~13기 + 지금 기수
+// 12/30 넉넉하게(에스파다 "벽에 책상이 붙어 비좁다, 서재처럼 넉넉한 공간"): 책장은 벽에만, 책상과 사이를 크게 띄움
+[20,15,10].forEach(y=>unit([[1,y],[1,y+1],[1,y+2]],"L"));             // 왼쪽 벽, 아래에서 위로 1~3기
+[3,6,9,12].forEach(x=>unit([[x,3],[x+1,3],[x+2,3]],"T"));              // 윗벽 왼쪽 4~7기
+[25,28,31,34].forEach(x=>unit([[x,3],[x+1,3],[x+2,3]],"T"));           // 윗벽 오른쪽 8~11기
+[10,15,20].forEach(y=>unit([[38,y],[38,y+1],[38,y+2]],"R"));          // 오른쪽 벽, 위에서 아래로 12~13기 + 지금 기수
 UNITS.forEach((u,k)=>{u.k=k;u.b=PAST[k]||null});
-const DESKS=[];[6,9,12,15].forEach(y=>[3,6,9,12,15,18,21,24].forEach(x=>{G[y][x]="D";G[y+1][x]="c";DESKS.push({x,y})}));  // 책상 32개, 의자는 바로 아래
+// 12/30 큰 책상 셋에 둘러앉기(에스파다 "큰 책상 3개, 둘러앉아서"): 11×3 책상마다 위 5·아래 5·양 끝 1 = 12자리(한 칸씩 띄움), 모두 36자리
+const TABLES=[{x:5,y:10,w:11,h:3},{x:24,y:10,w:11,h:3},{x:14,y:19,w:11,h:3}];
+const DESKS=[];  // 의자(앉는 칸): x,y = 의자 칸, t = 책상 번호, side = 책상에서 본 쪽
+TABLES.forEach((b,t)=>{for(let x=b.x;x<b.x+b.w;x++)for(let y=b.y;y<b.y+b.h;y++)G[y][x]="D";
+  const add=(x,y,side)=>{G[y][x]="c";DESKS.push({x,y,t,side})};
+  for(let x=b.x+1;x<b.x+b.w-1;x+=2)add(x,b.y-1,"T");for(let x=b.x+1;x<b.x+b.w-1;x+=2)add(x,b.y+b.h,"B");
+  add(b.x-1,b.y+1,"L");add(b.x+b.w,b.y+1,"R")});
+const OUT={T:[0,-1],B:[0,1],L:[-1,0],R:[1,0]};
 const walkable=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&(G[y][x]==="."||G[y][x]==="c"||G[y][x]==="E");
 function bfs(sx,sy,tx,ty){if(sx===tx&&sy===ty)return[];const prev=new Map(),q=[[sx,sy]],key=(x,y)=>y*MW+x;prev.set(key(sx,sy),null);
   while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(prev.has(k)||!walkable(nx,ny))continue;prev.set(k,[x,y]);
     if(nx===tx&&ny===ty){const p=[[nx,ny]];let c=[x,y];while(c&&!(c[0]===sx&&c[1]===sy)){p.unshift(c);c=prev.get(key(c[0],c[1]))}return p}q.push([nx,ny])}}return null}
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
-  const fit=Math.min(cv.width/(MW*T),cv.height/(MH*T));follow=fit/dpr*T<20;scale=follow?22*dpr/T:fit;draw()}
+  const fit=Math.min(cv.width/(MW*T),cv.height/(MH*T));follow=fit/dpr*T<18;scale=follow?22*dpr/T:fit;draw()}
 const PAL=["#3d4a52","#4a3d52","#3b4d43","#52443a","#3a4458","#4d3b3f","#3f4a3a","#4b4436"];
 const tint=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 function cloak(fx,fy,tn,me,sit){
@@ -316,42 +324,43 @@ function cloak(fx,fy,tn,me,sit){
   if(!sit){const lx=fx+6.5,ly=fy-4;ctx.strokeStyle="#3c3428";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(fx+3,fy-7);ctx.lineTo(lx,ly-3);ctx.stroke();
     ctx.fillStyle="#2f2a22";ctx.fillRect(lx-2,ly-3,4,1);ctx.fillStyle="#f6c46a";ctx.fillRect(lx-1.5,ly-2,3,4);ctx.fillStyle="#fff1c4";ctx.fillRect(lx-.5,ly-1,1,2)}
 }
-const ORDER=DESKS.map((d,i)=>i).sort((a,b)=>DESKS[a].y-DESKS[b].y||Math.abs(DESKS[a].x-13.5)-Math.abs(DESKS[b].x-13.5));  // 다른 분은 칠판 가까운 앞줄 가운데부터
+const ORDER=(()=>{const per=TABLES.map((_,t)=>DESKS.map((d,i)=>i).filter(i=>DESKS[i].t===t));const o=[];for(let k=0;k<12;k++)per.forEach(a=>{if(a[k]!=null)o.push(a[k])});return o})();  // 다른 분은 세 책상에 고루
 function seated(){  // 오늘 한 줄을 남긴 다른 분들
   const tr=todayRead();if(!tr)return[];
   const free=ORDER.filter(i=>i!==me.seat);
   return S.todayWho.filter(m=>m!==WHO).slice(0,free.length).map((m,k)=>({m,i:free[k]}));
 }
 /* ---------- 나: 걸어 다니다 책상에 앉고 25분 ---------- */
-const DOOR=[13,18],MIN=25,SKEY="hc-seat-"+GI;
+const DOOR=[19,26],MIN=25,SKEY="hc-seat-"+GI;
 const me={x:DOOR[0],y:DOOR[1],path:[],seat:null,until:0,going:null,then:null,dir:1};
 const takenBy=()=>new Set(seated().map(o=>o.i));
 function freeSeats(){const t=takenBy();return DESKS.map((_,i)=>i).filter(i=>!t.has(i)&&i!==me.seat)}
 const tileOf=()=>[Math.round(me.x),Math.round(me.y)];
-function deskAt(x,y){return DESKS.findIndex(d=>d.x===x&&(d.y===y||d.y+1===y))}
+function deskAt(x,y){const c=DESKS.findIndex(d=>d.x===x&&d.y===y);if(c>=0)return c;if(G[y][x]!=="D")return -1;
+  const f=new Set(freeSeats());let best=-1,bd=1e9;DESKS.forEach((d,i)=>{if(!f.has(i))return;const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;best=i}});return best}
 function unitAt(x,y){return UNITS.find(u=>u.cells.some(([a,b])=>a===x&&b===y))}
 function nearUnit(){const[x,y]=tileOf();return UNITS.find(u=>u.cells.some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)===1))}
-function nearDesk(){const[x,y]=tileOf();const f=new Set(freeSeats());const i=DESKS.findIndex((d,i)=>f.has(i)&&((d.x===x&&d.y+1===y)||(Math.abs(d.x-x)===1&&d.y+1===y)));return i<0?null:i}
+function nearDesk(){const[x,y]=tileOf();const f=new Set(freeSeats());const i=DESKS.findIndex((d,i)=>f.has(i)&&Math.abs(d.x-x)+Math.abs(d.y-y)<=1);return i<0?null:i}
 const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function goTo(tx,ty,then){if(me.seat!==null)return;const[sx,sy]=tileOf();const p=bfs(sx,sy,tx,ty);if(!p){tick("거기로는 갈 수 없어요.");return}
   me.path=p;me.then=then||null;me.going=then?"go":null;
   if(!p.length||RM()){if(p.length){const l=p[p.length-1];me.x=l[0];me.y=l[1];me.path=[]}const t=me.then;me.then=null;me.going=null;if(t)t();draw();return}walk()}
 function goSit(i){if(me.seat!==null)return;
-  if(i==null){const f=new Set(freeSeats());const[sx,sy]=tileOf();let best=null,bl=1e9;DESKS.forEach((d,k)=>{if(!f.has(k))return;const p=bfs(sx,sy,d.x,d.y+1);if(p&&p.length<bl){bl=p.length;best=k}});
+  if(i==null){const f=new Set(freeSeats());const[sx,sy]=tileOf();let best=null,bl=1e9;DESKS.forEach((d,k)=>{if(!f.has(k))return;const p=bfs(sx,sy,d.x,d.y);if(p&&p.length<bl){bl=p.length;best=k}});
     if(best===null){tick("빈 책상이 없어요.");return}i=best}
   if(takenBy().has(i)){tick("다른 분이 앉은 책상이에요.");return}
-  const d=DESKS[i];tick("등불을 들고 빈 책상으로 걸어가는 중…");goTo(d.x,d.y+1,()=>arrive(i))}
-function arrive(i){me.seat=i;me.until=Date.now()+MIN*60e3;const d=DESKS[i];me.x=d.x;me.y=d.y+1;
+  const d=DESKS[i];tick("등불을 들고 빈 자리로 걸어가는 중…");goTo(d.x,d.y,()=>arrive(i))}
+function arrive(i){me.seat=i;me.until=Date.now()+MIN*60e3;const d=DESKS[i];me.x=d.x;me.y=d.y;
   try{localStorage.setItem(SKEY,JSON.stringify({i,until:me.until}))}catch(e){}
   ev("책상에 앉음");tick(`${WHO?`<span>${esc(WHO)}</span>님이 앉자`:"앉자"} 책상 등이 켜졌어요. ${MIN}분 같이 읽어요.`);seatUI()}
-function standUp(msg){if(me.seat!==null){const d=DESKS[me.seat];me.x=d.x;me.y=d.y+2}me.seat=null;me.until=0;me.path=[];try{localStorage.removeItem(SKEY)}catch(e){}seatUI();if(msg)tick(msg);draw()}
+function standUp(msg){if(me.seat!==null){const d=DESKS[me.seat],o=OUT[d.side];me.x=d.x+o[0];me.y=d.y+o[1]}me.seat=null;me.until=0;me.path=[];try{localStorage.removeItem(SKEY)}catch(e){}seatUI();if(msg)tick(msg);draw()}
 function showUnit(u){if(!u)return;const b=u.b;
   if(b)tick(`<span>${b[0]}기</span> 『${esc(b[1])}』 ${esc(b[2])} · ${b[3]}${b[4]?" · "+b[4]:""} — 그때 함께 읽은 벽돌책이에요.`);
   else if(C)tick(`<span>지금 ${GI}기</span> 『${esc(C.book)}』 ${esc(C.au)} · ${md(C.start)}–${md(C.end)} — 끝나면 이 칸에 꽂혀요.`);
   me.look=u;ev("한책 책장 봄")}
 function act(){if(me.seat!==null)return;const d=nearDesk();if(d!==null){goSit(d);return}const u=nearUnit();if(u){showUnit(u);return}goSit(null)}
 function refreshAct(){const b=$("sitBtn");if(me.seat!==null)return;const d=nearDesk(),u=d===null&&nearUnit();
-  b.textContent=d!==null?"이 책상에 앉기":u?(u.b?`${u.b[0]}기 『${u.b[1]}』 보기`:`${GI}기 『${C?C.book:""}』 보기`):"빈 책상으로 가기"}
+  b.textContent=d!==null?"이 자리에 앉기":u?(u.b?`${u.b[0]}기 『${u.b[1]}』 보기`:`${GI}기 『${C?C.book:""}』 보기`):"빈 책상으로 가기"}
 function seatUI(){const on=me.seat!==null;$("seatBar").hidden=!on;$("hudBot").hidden=on;$("sitBtn").disabled=false;
   if(on){const tr=C&&todayRead();$("seatBk").textContent=tr?`${tr.d}일차 · ${tr.t}`:(C?`『${C.book}』 함께 읽는 중`:"");
     $("seatWrite").hidden=!(tr&&canWrite(tr));if(tr&&S.mine[tr.d])$("seatWrite").textContent="한 줄 고치기";else $("seatWrite").textContent="오늘의 한 줄";tickTimer()}else refreshAct()}
@@ -362,7 +371,7 @@ function finish(){ev("25분 채움");const tr=C&&todayRead();const can=tr&&canWr
   standUp(`<span>${MIN}분</span>을 채웠어요. 책상 등이 꺼졌어요.`+(can?" 오늘 읽은 범위에서 한 줄을 남겨 보세요.":""));
   if(can)openWrite(tr.d)}
 setInterval(tickTimer,1000);
-function resumeSeat(){try{const o=JSON.parse(localStorage.getItem(SKEY));if(o&&DESKS[o.i]&&o.until>Date.now()&&!takenBy().has(o.i)){me.seat=o.i;me.until=o.until;const d=DESKS[o.i];me.x=d.x;me.y=d.y+1;seatUI();tick("읽던 책상으로 돌아왔어요. 시간은 그대로 흘렀어요.")}else{if(o)localStorage.removeItem(SKEY);refreshAct()}}catch(e){}}
+function resumeSeat(){try{const o=JSON.parse(localStorage.getItem(SKEY));if(o&&DESKS[o.i]&&o.until>Date.now()&&!takenBy().has(o.i)){me.seat=o.i;me.until=o.until;const d=DESKS[o.i];me.x=d.x;me.y=d.y;seatUI();tick("읽던 책상으로 돌아왔어요. 시간은 그대로 흘렀어요.")}else{if(o)localStorage.removeItem(SKEY);refreshAct()}}catch(e){}}
 let walkT=null;  // 걷기는 시계로(그림 고리가 느려도 같은 빠르기)
 function walk(){if(walkT)return;walkT=setInterval(()=>{
   let v=.3;while(v>0&&me.path.length){const[tx,ty]=me.path[0];const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy);if(dx)me.dir=dx>0?1:-1;
@@ -389,15 +398,20 @@ function draw(now){
     if(t==="#"){ctx.fillStyle="#121c20";ctx.fillRect(X,Y,T,T);if(y===2&&x>0&&x<MW-1){ctx.fillStyle="#24343a";ctx.fillRect(X,Y+10,T,6);ctx.fillStyle="#2e4249";ctx.fillRect(X,Y+10,T,1)}continue}
     ctx.fillStyle=(x+y)%2?"#3b2d22":"#382a20";ctx.fillRect(X,Y,T,T);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(X,Y+((x%2)?5:11),T,1);ctx.fillRect(X+((y%2)?3:10),Y,1,T);
     if(t==="E"){ctx.fillStyle="#5e4026";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#7a5530";ctx.fillRect(X+1,Y+2,T-2,T-2)}
-    if(t==="c"){ctx.fillStyle="#2b2016";ctx.fillRect(X+4,Y+3,8,8);ctx.fillStyle="#4a3524";ctx.fillRect(X+4,Y+3,8,2)}
-    if(t==="D"){ctx.fillStyle="#2a1e14";ctx.fillRect(X,Y+12,T,3);ctx.fillStyle="#634630";ctx.fillRect(X,Y+2,T,11);ctx.fillStyle="#7b5a3d";ctx.fillRect(X,Y+2,T,2);ctx.fillStyle="#e7dcc0";ctx.fillRect(X+4,Y+6,8,5);ctx.fillStyle="#cfc2a2";ctx.fillRect(X+8,Y+6,1,5)}}
+  }
+  // 큰 책상: 깔개 + 상판 + 펼친 책과 가운데 등
+  TABLES.forEach((b,t)=>{const X=b.x*T,Y=b.y*T,w=b.w*T,h=b.h*T;
+    ctx.fillStyle="rgba(122,59,46,.35)";ctx.fillRect(X-2.2*T,Y-2.2*T,w+4.4*T,h+4.4*T);ctx.strokeStyle="rgba(240,180,92,.18)";ctx.lineWidth=1;ctx.strokeRect(X-1.8*T,Y-1.8*T,w+3.6*T,h+3.6*T);
+    ctx.fillStyle="#2a1e14";ctx.fillRect(X+2,Y+h-2,w-4,5);ctx.fillStyle="#634630";ctx.fillRect(X+2,Y+2,w-4,h-4);ctx.fillStyle="#7b5a3d";ctx.fillRect(X+2,Y+2,w-4,2);
+    ctx.fillStyle="#2f2a22";ctx.fillRect(X+w/2-3,Y+h/2-3,6,6);ctx.fillStyle="#f6c46a";ctx.fillRect(X+w/2-2,Y+h/2-2,4,4)});
+  DESKS.forEach(d=>{const X=d.x*T,Y=d.y*T;ctx.fillStyle="#2b2016";ctx.fillRect(X+4,Y+4,8,8);ctx.fillStyle="#4a3524";const o=OUT[d.side];ctx.fillRect(X+4+(o[0]>0?6:0),Y+4+(o[1]>0?6:0),o[0]?2:8,o[1]?2:8)});
   // 책장: 지난 기수마다 한 칸(3타일), 책등 색은 기수마다
   UNITS.forEach(u=>{const col=SPINE[u.k%SPINE.length];u.cells.forEach(([x,y],j)=>{const X=x*T,Y=y*T;
     ctx.fillStyle="#3a2716";ctx.fillRect(X,Y,T,T);ctx.fillStyle="#24180e";ctx.fillRect(X+1,Y+1,T-2,T-2);
     for(let b=0;b<5;b++){const h=9+((b*7+u.k*3+j)%5);ctx.fillStyle=b%2?col:"rgba(236,228,209,.18)";if(b%2===0)ctx.fillStyle=col;ctx.globalAlpha=b%2?.75:1;
       if(u.side==="T"){ctx.fillRect(X+1+b*3,Y+T-1-h,2,h)}else{ctx.fillRect(u.side==="L"?X+1:X+T-1-h,Y+1+b*3,h,2)}ctx.globalAlpha=1}})});
   // 칠판
-  const bx=10*T,by=6,bw=8*T,bh=2.3*T;
+  const bx=15*T,by=6,bw=10*T,bh=2.3*T;
   ctx.fillStyle="#5e4026";ctx.fillRect(bx-3,by-3,bw+6,bh+6);ctx.fillStyle="#1a2a26";ctx.fillRect(bx,by,bw,bh);
   ctx.fillStyle="#7a5530";ctx.fillRect(bx-3,by+bh+1,bw+6,3);ctx.fillStyle="#ece4d1";ctx.fillRect(bx+bw-30,by+bh-1,6,2);
   let l1="한책읽기",l2="",l3="";
@@ -410,19 +424,20 @@ function draw(now){
     else{l1=rt?rt.t.split(" · ")[0]:"오늘은 쉬는 날";l2=nr?`다음 ${nr.d}일차 ${fmt(nr.date)}`:"";l3=nr?nr.t:""}
   }
   const who=C?seated():[];
-  const lampOn=(d,mine)=>{ctx.fillStyle=mine?"#f6c46a":"#c99a52";ctx.fillRect(d.x*T+11,d.y*T+3,3,4)};
-  who.forEach(({m,i})=>{const d=DESKS[i];lampOn(d,false);cloak(d.x*T+8,(d.y+1)*T+11,tint(m),false,true)});
-  if(me.seat!==null){const d=DESKS[me.seat];lampOn(d,true);cloak(d.x*T+8,(d.y+1)*T+11,WHO?tint(WHO):"#33393c",true,true)}
+  const bookAt=d=>{const o=OUT[d.side];return[d.x*T+8-o[0]*12,d.y*T+8-o[1]*12]};  // 앉은 자리 앞 책상 위
+  const lampOn=(d,mine)=>{const[bx2,by2]=bookAt(d);ctx.fillStyle="#e7dcc0";ctx.fillRect(bx2-4,by2-3,8,5);ctx.fillStyle="#cfc2a2";ctx.fillRect(bx2,by2-3,1,5);ctx.fillStyle=mine?"#f6c46a":"#c99a52";ctx.fillRect(bx2+5,by2-4,2,3)};
+  who.forEach(({m,i})=>{const d=DESKS[i];lampOn(d,false);cloak(d.x*T+8,d.y*T+12,tint(m),false,true)});
+  if(me.seat!==null){const d=DESKS[me.seat];lampOn(d,true);cloak(d.x*T+8,d.y*T+12,WHO?tint(WHO):"#33393c",true,true)}
   else{ctx.save();if(me.dir<0){ctx.translate((me.x*T+8)*2,0);ctx.scale(-1,1)}cloak(me.x*T+8,me.y*T+13,WHO?tint(WHO):"#33393c",true,false);ctx.restore()}
-  if(me.seat===null&&!walkT){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const d=DESKS[i];ctx.strokeRect(d.x*T+3,(d.y+1)*T+2,10,10)})}
+  if(me.seat===null&&!walkT){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const d=DESKS[i];ctx.strokeRect(d.x*T+3,d.y*T+3,10,10)})}
   const fl=1+Math.sin(now/1400)*.03;
   ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(0,0,MW*T,MH*T);ctx.restore();
   ctx.save();ctx.globalCompositeOperation="lighter";
   const glow=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*fl);g.addColorStop(0,`rgba(240,180,92,${a})`);g.addColorStop(1,"rgba(240,180,92,0)");ctx.fillStyle=g;ctx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2)};
-  glow(14*T,2.2*T,80,.20);
+  glow(20*T,2.2*T,90,.20);TABLES.forEach(b=>glow((b.x+b.w/2)*T,(b.y+b.h/2)*T,70,.16));
   if(cur){const[cx,cy]=cur.cells[1];glow(cx*T+8,cy*T+8,34,.22)}
-  who.forEach(({i})=>{const d=DESKS[i];glow(d.x*T+12,d.y*T+6,30,.22)});
-  if(me.seat!==null){const d=DESKS[me.seat];glow(d.x*T+12,d.y*T+6,42,.34)}else glow(me.x*T+12,me.y*T+6,32,.28);
+  who.forEach(({i})=>{const[gx,gy]=bookAt(DESKS[i]);glow(gx,gy,28,.22)});
+  if(me.seat!==null){const[gx,gy]=bookAt(DESKS[me.seat]);glow(gx,gy,40,.34)}else glow(me.x*T+12,me.y*T+6,32,.28);
   ctx.restore();
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ece4d1";
   ctx.font="700 8px 'Gowun Batang',serif";ctx.fillText(l1,bx+bw/2,by+9);
@@ -430,16 +445,17 @@ function draw(now){
   ctx.fillStyle="#8fa3a3";ctx.font="5.5px 'IBM Plex Sans KR',sans-serif";ctx.fillText(l3,bx+bw/2,by+31);
   // 책장 이름표: 기수 번호는 늘, 가까이 가거나 누른 칸은 책 이름까지
   const plate=(u,full)=>{const[x,y]=u.cells[1],b=u.b,txt=b?(full?`${b[0]}기 『${b[1]}』`:`${b[0]}기`):(full?`${GI}기 『${C?C.book:""}』 지금`:`${GI}기`);
-    let px=x*T+8,py=y*T+8;if(u.side==="T")py=y*T+T+5;else if(full){py=y*T+8;if(u.side==="L"){px=x*T+T+3;ctx.textAlign="left"}else{px=x*T-3;ctx.textAlign="right"}}
+    let px=x*T+8,py=y*T+8;if(u.side==="T")py=y*T+T+5;if(u.side==="L"){px=x*T+T+3;ctx.textAlign="left"}if(u.side==="R"){px=x*T-3;ctx.textAlign="right"}
     ctx.font=full?"600 6px 'IBM Plex Sans KR',sans-serif":"600 5px 'IBM Plex Sans KR',sans-serif";const w=ctx.measureText(txt).width;
     const lx=ctx.textAlign==="left"?px:ctx.textAlign==="right"?px-w:px-w/2;ctx.fillStyle="rgba(4,8,10,.7)";ctx.fillRect(lx-2,py-4,w+4,8);
     ctx.fillStyle=b?(full?"#f3d29a":"#b9a988"):"#f0b45c";ctx.fillText(txt,px,py);ctx.textAlign="center"};
   const nu=me.seat===null?nearUnit():null;
   UNITS.forEach(u=>plate(u,u===nu||u===me.look));
   ctx.font="600 6px 'IBM Plex Sans KR',sans-serif";
-  who.forEach(({m,i})=>{const d=DESKS[i];ctx.fillStyle="#f3d29a";ctx.fillText(m,d.x*T+8,(d.y+2)*T+5)});
+  const nameAt=d=>{const o=OUT[d.side];return d.side==="T"?[d.x*T+8,d.y*T-7]:d.side==="B"?[d.x*T+8,d.y*T+T+5]:[d.x*T+8+o[0]*10,d.y*T+T+5]};
+  who.forEach(({m,i})=>{const[nx,ny]=nameAt(DESKS[i]);ctx.fillStyle="#f3d29a";ctx.fillText(m,nx,ny)});
   const myName=WHO||"나";ctx.fillStyle="#f6c46a";
-  if(me.seat!==null){const d=DESKS[me.seat];ctx.fillText(myName+" · "+mmss(me.until-Date.now()),d.x*T+8,(d.y+2)*T+5)}else ctx.fillText(myName,me.x*T+8,me.y*T-6);
+  if(me.seat!==null){const[nx,ny]=nameAt(DESKS[me.seat]);ctx.fillText(myName+" · "+mmss(me.until-Date.now()),nx,ny)}else ctx.fillText(myName,me.x*T+8,me.y*T-6);
 }
 let raf;function loop(t){draw(t);raf=requestAnimationFrame(loop)}
 
