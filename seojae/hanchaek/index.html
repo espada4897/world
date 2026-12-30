@@ -40,6 +40,12 @@ select.sb{background:var(--night)}
 .pill em{font-style:normal;color:var(--lamp);font-family:var(--display);font-size:15px}
 .pill b{color:var(--lamp)}
 .hud-bot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.seat{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(8,14,16,.85);border:1px solid rgba(240,180,92,.5);border-radius:8px;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
+.seat .tm{font-family:var(--display);font-size:26px;color:var(--lamp);font-variant-numeric:tabular-nums}
+.seat .bk{font-size:13px;color:var(--dim)}
+#cv{cursor:pointer}
+.seat[hidden],.hud-bot[hidden]{display:none}
+@media (max-width:600px){.stage{aspect-ratio:auto;max-height:none;overflow:visible}#cv{aspect-ratio:22/13;height:auto}.hud-bot,.seat{position:static;transform:none;margin:8px 0 0;max-width:none;width:100%}.hud-bot .btn{flex:1 1 auto}.hud-top{top:6px;left:6px;right:6px}.hud-top .pill{font-size:11px;padding:2px 8px}.hud-top .pill em{font-size:12px}}
 .btn{background:rgba(8,14,16,.8);color:var(--paper);border:1px solid rgba(236,228,209,.35);border-radius:6px;min-height:44px;padding:8px 14px;font-size:15px}
 .btn:hover{border-color:var(--lamp);color:var(--lamp)}
 .btn.solid{background:var(--lamp);color:#1d1408;border-color:var(--lamp);font-weight:600}
@@ -117,10 +123,16 @@ ol.sch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap
     <span class="pill" id="hudL"></span>
     <span class="pill" id="hudR"></span>
   </div>
-  <div class="hud-bot">
-    <button class="btn solid" id="write" type="button" disabled>불러오는 중…</button>
+  <div class="hud-bot" id="hudBot">
+    <button class="btn solid" id="sitBtn" type="button">빈 책상에 앉기</button>
+    <button class="btn" id="write" type="button" disabled>불러오는 중…</button>
     <button class="btn" id="wallBtn" type="button">그날의 벽</button>
     <a class="btn" id="back" href="../" hidden style="text-decoration:none;display:inline-flex;align-items:center">◀ 서재로 돌아가기</a>
+  </div>
+  <div class="seat" id="seatBar" hidden>
+    <div><div class="tm" id="seatTm">25:00</div><div class="bk" id="seatBk"></div></div>
+    <button class="btn solid" id="seatWrite" type="button" hidden>오늘의 한 줄</button>
+    <button class="btn" id="standUp" type="button">일어나기</button>
   </div>
 </div>
 <p class="ticker" id="tick" aria-live="polite"></p>
@@ -264,12 +276,45 @@ function cloak(fx,fy,tn,me,sit){
   if(!sit){const lx=fx+6.5,ly=fy-4;ctx.strokeStyle="#3c3428";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(fx+3,fy-7);ctx.lineTo(lx,ly-3);ctx.stroke();
     ctx.fillStyle="#2f2a22";ctx.fillRect(lx-2,ly-3,4,1);ctx.fillStyle="#f6c46a";ctx.fillRect(lx-1.5,ly-2,3,4);ctx.fillStyle="#fff1c4";ctx.fillRect(lx-.5,ly-1,1,2)}
 }
-function seated(){
+function seated(){  // 오늘 한 줄을 남긴 다른 분들(내 자리는 빼고 앉힘)
   const tr=todayRead();if(!tr)return[];
-  const list=S.todayWho.filter(m=>m!==WHO);
-  if(isMember()&&S.mine[tr.d])list.unshift(WHO);
-  return list.slice(0,SEATS.length);
+  const free=SEATS.map((_,i)=>i).filter(i=>i!==me.seat);
+  return S.todayWho.filter(m=>m!==WHO).slice(0,free.length).map((m,k)=>({m,i:free[k]}));
 }
+/* ---------- 나: 문에서 걸어가 책상에 앉고 25분(12/30, 에스파다 "책상까지 가서 앉고 시간 카운터") ---------- */
+const DOOR=[11,11.9],MIN=25,SKEY="hc-seat-"+GI;
+const me={x:DOOR[0],y:DOOR[1],path:[],seat:null,until:0,going:null};
+const seatXY=i=>{const[sx,sy]=SEATS[i];return[sx,sy+(sy<7?0:6/T)]};
+const takenBy=()=>new Set(seated().map(o=>o.i));
+function freeSeats(){const t=takenBy();return SEATS.map((_,i)=>i).filter(i=>!t.has(i)&&i!==me.seat)}
+function routeTo(i){const[sx,sy]=seatXY(i);const side=sx<11?2.6:19.4;
+  return SEATS[i][1]<7?[[me.x,11.4],[side,11.4],[side,sy],[sx,sy]]:[[sx,11.4],[sx,sy]]}
+function goSit(i){if(me.seat!==null||me.going!==null)return;if(i==null){const f=freeSeats();if(!f.length){tick("빈 책상이 없어요.");return}i=f[0]}
+  me.going=i;me.path=routeTo(i);tick("등불을 들고 빈 책상으로 걸어가는 중…");$("sitBtn").disabled=true;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){const[sx,sy]=seatXY(i);me.x=sx;me.y=sy;me.path=[];arrive();draw()}else walk()}
+function arrive(){const i=me.going;me.going=null;me.seat=i;me.until=Date.now()+MIN*60e3;
+  try{localStorage.setItem(SKEY,JSON.stringify({i,until:me.until}))}catch(e){}
+  ev("책상에 앉음");tick(`${WHO?`<span>${esc(WHO)}</span>님이 앉자`:"앉자"} 책상 등이 켜졌어요. ${MIN}분 같이 읽어요.`);seatUI()}
+function standUp(msg){me.seat=null;me.until=0;me.x=DOOR[0];me.y=DOOR[1]-.6;me.path=[];try{localStorage.removeItem(SKEY)}catch(e){}seatUI();if(msg)tick(msg);draw()}
+function seatUI(){const on=me.seat!==null;$("seatBar").hidden=!on;$("hudBot").hidden=on;$("sitBtn").disabled=false;
+  if(on){const tr=C&&todayRead();$("seatBk").textContent=tr?`${tr.d}일차 · ${tr.t}`:(C?`『${C.book}』 함께 읽는 중`:"");
+    $("seatWrite").hidden=!(tr&&isMember()&&canWrite(tr));if(tr&&S.mine[tr.d])$("seatWrite").textContent="한 줄 고치기";else $("seatWrite").textContent="오늘의 한 줄";tickTimer()}}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function tickTimer(){if(me.seat===null)return;const left=me.until-Date.now();$("seatTm").textContent=mmss(left);if(!raf)draw();
+  if(left<=0)finish()}
+function finish(){ev("25분 채움");const tr=C&&todayRead();const can=tr&&isMember()&&canWrite(tr)&&!S.mine[tr.d];
+  standUp(`<span>${MIN}분</span>을 채웠어요. 책상 등이 꺼졌어요.`+(can?" 오늘 읽은 범위에서 한 줄을 남겨 보세요.":""));
+  if(can)openWrite(tr.d)}
+setInterval(tickTimer,1000);
+function resumeSeat(){try{const o=JSON.parse(localStorage.getItem(SKEY));if(o&&o.until>Date.now()&&!takenBy().has(o.i)){me.seat=o.i;me.until=o.until;const[sx,sy]=seatXY(o.i);me.x=sx;me.y=sy;seatUI();tick("읽던 책상으로 돌아왔어요. 시간은 그대로 흘렀어요.")}else if(o)localStorage.removeItem(SKEY)}catch(e){}}
+let walkT=null;  // 걷기는 시계로(그림 고리가 느려도 같은 빠르기)
+function walk(){if(walkT)return;walkT=setInterval(()=>{if(me.going===null||!me.path.length){clearInterval(walkT);walkT=null;return}
+  let v=.32;while(v>0&&me.path.length){const[tx,ty]=me.path[0];const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy);
+    if(d<=v){me.x=tx;me.y=ty;me.path.shift();v-=d}else{me.x+=dx/d*v;me.y+=dy/d*v;v=0}}
+  if(!me.path.length){clearInterval(walkT);walkT=null;arrive()}draw()},50)}
+cv.addEventListener("click",e=>{if(me.seat!==null||me.going!==null)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  let best=null,bd=1.6;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];const d=Math.hypot(sx-x,(sy<7?sy-.5:sy+.4)-y);if(d<bd){bd=d;best=i}});
+  if(best!==null)goSit(best);else if(y>6&&y<9.2&&x>4&&x<18)goSit(null);else tick("책상 앞 빈자리를 누르면 걸어가 앉아요.")});
 function draw(now){
   now=now||performance.now();
   ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;
@@ -293,27 +338,29 @@ function draw(now){
   ctx.fillStyle="#2a1e14";ctx.fillRect(tx,ty+th-3,tw,5);ctx.fillStyle="#634630";ctx.fillRect(tx,ty,tw,th);ctx.fillStyle="#7b5a3d";ctx.fillRect(tx,ty,tw,2);
   [[5.2,7.1],[8.3,7.3],[11.6,7.0],[14.8,7.2]].forEach(([x,y])=>{ctx.fillStyle="#e7dcc0";ctx.fillRect(x*T,y*T,9,6);ctx.fillStyle="#cfc2a2";ctx.fillRect(x*T+4,y*T,1,6)});
   const who=C?seated():[];const tr=C?todayRead():null;
-  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];const X=sx*T,Y=sy*T;
-    ctx.fillStyle=m===WHO?"#f6c46a":"#c99a52";ctx.fillRect(X+5,(sy<7?ty+3:ty+th-9),4,5);
-    cloak(X,Y+(sy<7?0:6),tint(m),m===WHO,true)});
-  const standing=isMember()&&tr&&!S.mine[tr.d];
-  if(standing)cloak(11*T,4.6*T,tint(WHO),true,false);
-  if(C&&!isMember())cloak(11*T,11.6*T,"#33393c",false,false);
+  who.forEach(({m,i})=>{const[sx,sy]=SEATS[i];const X=sx*T,Y=sy*T;
+    ctx.fillStyle="#c99a52";ctx.fillRect(X+5,(sy<7?ty+3:ty+th-9),4,5);
+    cloak(X,Y+(sy<7?0:6),tint(m),false,true)});
+  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];ctx.fillStyle="#f6c46a";ctx.fillRect(sx*T+5,(sy<7?ty+3:ty+th-9),4,5);cloak(sx*T,sy*T+(sy<7?0:6),WHO?tint(WHO):"#33393c",true,true)}
+  else cloak(me.x*T,me.y*T,WHO?tint(WHO):"#33393c",true,false);
+  // 빈 책상 자리 표시(앉기 전)
+  if(me.seat===null&&me.going===null){ctx.strokeStyle="rgba(240,180,92,.35)";ctx.lineWidth=.8;freeSeats().forEach(i=>{const[sx,sy]=SEATS[i];ctx.strokeRect(sx*T-5,(sy<7?sy*T-12:sy*T+1),10,10)})}
   const fl=1+Math.sin(now/1400)*.03;
   ctx.save();ctx.globalCompositeOperation="multiply";ctx.fillStyle="rgba(60,66,80,.62)";ctx.fillRect(0,0,W*T,H*T);ctx.restore();
   ctx.save();ctx.globalCompositeOperation="lighter";
   const glow=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*fl);g.addColorStop(0,`rgba(240,180,92,${a})`);g.addColorStop(1,"rgba(240,180,92,0)");ctx.fillStyle=g;ctx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2)};
   glow(11*T,2.2*T,70,.20);
-  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];glow(sx*T+7,(sy<7?ty+5:ty+th-6),m===WHO?46:34,m===WHO?.32:.22)});
-  if(standing)glow(11*T+6,4.4*T,30,.28);
+  who.forEach(({i})=>{const[sx,sy]=SEATS[i];glow(sx*T+7,(sy<7?ty+5:ty+th-6),34,.22)});
+  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];glow(sx*T+7,(sy<7?ty+5:ty+th-6),46,.34)}else glow(me.x*T+6,me.y*T-4,30,.26);
   ctx.restore();
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ece4d1";
   ctx.font="700 9px 'Gowun Batang',serif";ctx.fillText(l1,bx+bw/2,by+9);
   ctx.font="700 11px 'Gowun Batang',serif";ctx.fillText(l2,bx+bw/2,by+21);
   ctx.fillStyle="#8fa3a3";ctx.font="6px 'IBM Plex Sans KR',sans-serif";ctx.fillText(l3,bx+bw/2,by+31);
   ctx.font="600 6px 'IBM Plex Sans KR',sans-serif";ctx.textAlign="center";
-  who.forEach((m,i)=>{const[sx,sy]=SEATS[i];ctx.fillStyle=m===WHO?"#f6c46a":"#f3d29a";ctx.fillText(m,sx*T,sy<7?sy*T-17:sy*T+14)});
-  if(standing){ctx.fillStyle="#f6c46a";ctx.fillText(WHO,11*T,4.6*T-17)}
+  who.forEach(({m,i})=>{const[sx,sy]=SEATS[i];ctx.fillStyle="#f3d29a";ctx.fillText(m,sx*T,sy<7?sy*T-17:sy*T+14)});
+  const myName=WHO||"나";ctx.fillStyle="#f6c46a";
+  if(me.seat!==null){const[sx,sy]=SEATS[me.seat];ctx.fillText(myName+" · "+mmss(me.until-Date.now()),sx*T,sy<7?sy*T-17:sy*T+14)}else ctx.fillText(myName,me.x*T,me.y*T-17);
 }
 let raf;function loop(t){draw(t);raf=requestAnimationFrame(loop)}
 
@@ -377,6 +424,7 @@ function render(){
     html+=`<li class="${isT?"today ":""}${s.kind==="zoom"?"zoom":""}"${s.kind==="rest"?' style="opacity:.6"':""}><span class="dn">${dn}</span><span class="dt">${md(s.date)}</span><span class="ch">${esc(s.t)}</span>${st}</li>`;
   });
   $("sch").innerHTML=html;
+  if(me.seat!==null)seatUI();
   draw();
 }
 function tick(h){$("tick").innerHTML=h}
@@ -418,6 +466,9 @@ function openWall(d){
 $("lNo").onclick=()=>{$("vWall").hidden=true};
 $("write").onclick=()=>{const tr=todayRead();if(tr)openWrite(tr.d)};
 $("wallBtn").onclick=()=>openWall(null);
+$("sitBtn").onclick=()=>goSit(null);
+$("standUp").onclick=()=>standUp("자리에서 일어났어요. 책상 등이 꺼졌어요.");
+$("seatWrite").onclick=()=>{const tr=todayRead();if(tr)openWrite(tr.d)};
 $("sch").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.write)openWrite(+b.dataset.write);if(b.dataset.wall)openWall(+b.dataset.wall)});
 
 /* ---------- 수료증 ---------- */
@@ -438,7 +489,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")["vWrite","vWall","v
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&C)load()});
 
 new ResizeObserver(resize).observe(cv);
-load().then(()=>{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)raf=requestAnimationFrame(loop)});
+load().then(()=>{resumeSeat();if(!matchMedia("(prefers-reduced-motion: reduce)").matches)raf=requestAnimationFrame(loop)});
 document.fonts&&document.fonts.ready.then(()=>draw());
 ev("방 열림");
 }
