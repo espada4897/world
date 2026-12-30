@@ -412,7 +412,7 @@ const MEET=(()=>{const today=KD(Date.now()),u=(window.SEOJAE_UP||[]).filter(x=>x
   let i=BOOKS.findIndex(b=>b.t===u.t);if(i<0){BOOKS.push({t:u.t,c:"#e8b04e",who:[]});i=BOOKS.length-1}
   shelfBook["12,22"]=i;return{t:u.t,d:u.d,m:u.m,i,days}})();
 // 12/30 한책읽기 14기(에스파다 "서재에서 사피엔스 읽는 방식으로"): 기간 끝까지 한책읽기 문 바로 위 서가(12,17)에 『사피엔스』 금빛. 들고 25분 = 한책 한 줄 창
-const HAN={gi:14,t:"사피엔스",to:"2027-03-20"};
+const HAN={gi:14,t:"사피엔스",from:"2027-01-11",to:"2027-03-20"};  // 다음 기수엔 이 줄만 바꿈(화살표·서가·한 줄 창 모두 여기서)
 const HANB=(()=>{if(KD(Date.now())>HAN.to)return null;let i=BOOKS.findIndex(b=>b.t===HAN.t);if(i<0){BOOKS.push({t:HAN.t,c:"#f0b45c",who:[]});i=BOOKS.length-1}shelfBook["12,17"]=i;return i})();
 const meetDay=()=>MEET?(MEET.days===0?"오늘":MEET.d.slice(5).replace("-","/")):"";
 function prepCount(reads){if(!MEET||!reads)return 0;const end=Date.parse(MEET.d+"T21:00:00+09:00"),st=Date.parse(MEET.d+"T00:00:00+09:00")-7*864e5;return reads.filter(r=>r.book===MEET.t&&r.t>=st&&r.t<end).length}
@@ -553,7 +553,7 @@ function render(now){
   label("입구",16*T,25.2*T,"#8fa3a3");
   label("방들로 가는 문",21.6*T,22.4*T,"#f0b45c");
   label("🧱 한책읽기 방",10.2*T,18.4*T,"#f0b45c");
-  if(performance.now()<hanArrow){const[ax,ay]=scr(14*T,18.9*T),a=.75+.25*Math.sin(performance.now()/900);ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#f6c46a";ctx.strokeStyle="rgba(4,8,10,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax-16,ay);ctx.lineTo(ax-2,ay-10);ctx.lineTo(ax-2,ay-4);ctx.lineTo(ax+18,ay-4);ctx.lineTo(ax+18,ay+4);ctx.lineTo(ax-2,ay+4);ctx.lineTo(ax-2,ay+10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}  // 12/30 한책읽기 기간엔 들어올 때 문 쪽 금빛 화살표(모양 고정, 밝기만 천천히)
+  if(performance.now()<hanArrow){const[ax,ay]=scr(14*T,17.5*T),a=.75+.25*Math.sin(performance.now()/900);ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#f6c46a";ctx.strokeStyle="rgba(4,8,10,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax-16,ay);ctx.lineTo(ax-2,ay-10);ctx.lineTo(ax-2,ay-4);ctx.lineTo(ax+18,ay-4);ctx.lineTo(ax+18,ay+4);ctx.lineTo(ax-2,ay+4);ctx.lineTo(ax-2,ay+10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}  // 12/30 한책읽기 기간엔 들어올 때 금빛 『사피엔스』 서가 쪽 화살표(모양 고정, 밝기만 천천히)
   if(MEET)label(`★ ${meetDay()} ${MEET.m} 모임 책`,12.5*T,21.75*T,"#f0b45c",11);
   if(HANB!==null)label(`🧱 한책읽기 ${HAN.gi}기 책 →`,10.3*T,17.75*T,"#f0b45c",11);
   // 복도 서가 책 이름은 가까이 가면
@@ -681,8 +681,7 @@ function openWish(){drawWishes();$("vWish").hidden=false}
 function openRooms(){const old=$("roomsF");if(old)old.remove();const f=document.createElement("iframe");f.id="roomsF";f.title="방들 복도와 내 방";f.style.cssText="flex:1;border:0;width:100%";$("vRooms").appendChild(f);f.contentWindow.location.replace("rooms/index.html?embed=1&me="+encodeURIComponent(nick||""));$("vRooms").hidden=false;ev("방들 문 엶");$("roomsBack").focus()}
 // 12/29 한책읽기 방: 방들 복도와 같은 방식(같은 창 위에 겹쳐 열고, 닫으면 떼어 냄)
 // 12/30 한책읽기 바로가기 단추 + 기간(14기 1/11~3/20) 화살표
-const HAN_FROM="2027-01-11",HAN_TO="2027-03-20";
-function hanOn(){const d=new Date(),t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return t>=HAN_FROM&&t<=HAN_TO}
+function hanOn(){const d=new Date(),t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return t>=HAN.from&&t<=HAN.to}
 function openHan(){hanArrow=0;const old=$("hanF");if(old)old.remove();const f=document.createElement("iframe");f.id="hanF";f.title="한책읽기 방";f.style.cssText="flex:1;border:0;width:100%";$("vHan").appendChild(f);f.contentWindow.location.replace("hanchaek/index.html?t="+Date.now()+"&me="+encodeURIComponent(nick||""));  /* 12/30 폰 캐시에 옛 방이 남지 않게 */$("vHan").hidden=false;ev("한책읽기 문 엶");$("hanBack").focus()}
 function closeHan(){$("vHan").hidden=true;const f=$("hanF");if(f)f.remove();tick("한책읽기 방에서 서재 복도로 돌아왔어요.")}
 function closeRooms(){$("vRooms").hidden=true;const f=$("roomsF");if(f)f.remove();tick("방들 복도에서 서재 복도로 돌아왔어요.")}
@@ -695,7 +694,7 @@ function giveName(){const n=freeName();me={n:n.n,b:n.b};store.set("seojae-me",me
 function setWhoPill(){$("whoPill").classList.add("me");$("whoPill").innerHTML="";const em=document.createElement("em");em.textContent=me.n;$("whoPill").append(em,document.createTextNode(nick?" · "+nick+" 📜":" · 등불 하나"))}
 function enterRoom(){$("vNamed").hidden=true;$("outBtn").hidden=false;$("hanBtn").hidden=false;if(hanOn())hanArrow=performance.now()+30000;setWhoPill();
   player.active=true;ev("들어옴",1);api("/enter").then(()=>setTimeout(poll,500));player.x=16;player.y=27.4;cam.x=16*T;cam.y=26*T;
-  player.path=bfs(15,27,15,21,"me")||[];player.pending=()=>tick(`<span>${me.n}</span>님이 서재 복도에 들어왔어요. 양쪽 서가에서 책을 한 권 꺼내 들고, 위쪽 열람실로 가 보세요.`+(MEET?` <span>★</span> 입구 쪽 왼쪽 금빛 서가에 ${meetDay()} ${MEET.m} 모임 책 『${MEET.t}』이 있어요.`:""));
+  player.path=bfs(15,27,15,21,"me")||[];player.pending=()=>tick(`<span>${me.n}</span>님이 서재 복도에 들어왔어요. 양쪽 서가에서 책을 한 권 꺼내 들고, 위쪽 열람실로 가 보세요.`+(MEET?` <span>★</span> 입구 쪽 왼쪽 금빛 서가에 ${meetDay()} ${MEET.m} 모임 책 『${MEET.t}』이 있어요.`:"")+(HANB!==null?` <span>🧱</span> 왼쪽 한책읽기 문 바로 위 금빛 서가에 한책읽기 ${HAN.gi}기 책 『${HAN.t}』이 있어요.`:""));
   tick("등불을 들고 문으로 걸어 들어가는 중…")}
 function askWho(){const sv=$("whoSaved"),saved=nick||binderWho()||"";
   if(saved&&MEMBERS.includes(saved)){sv.textContent=saved+" 닉네임으로 들어가기";sv.hidden=false;sv.onclick=()=>pickWho(saved)}else sv.hidden=true;
