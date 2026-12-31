@@ -92,6 +92,9 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
 .seat{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(8,14,16,.85);border:1px solid rgba(240,180,92,.5);border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
 .seat .tm{font-family:var(--display);font-size:26px;color:var(--lamp);font-variant-numeric:tabular-nums}
 .seat .bk{font-size:13px;color:var(--dim)}
+.hcsel{display:block;margin:6px 0 0;max-width:100%;min-height:36px;background:#0d1619;color:#f3ead8;border:1px solid rgba(240,180,92,.6);border-radius:6px;padding:4px 8px;font:inherit;font-size:13px}
+.hcsel[hidden]{display:none}
+#vDone .hcsel{width:100%;min-height:44px;font-size:15px;margin:4px 0 8px}
 .ticker{font-size:13px;color:var(--dim);min-height:1.6em;margin:0}
 .ticker span{color:var(--lamp)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--dim);font-size:13px;margin:0;padding:0;list-style:none}
@@ -199,7 +202,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
       <span class="hint" id="hint">누른 곳으로 걸어가요 · PC는 방향키·WASD, 스페이스로 행동</span>
     </div>
     <div class="seat" id="seat" hidden>
-      <div><div class="tm" id="seatTm">25:00</div><div class="bk" id="seatBk"></div></div>
+      <div><div class="tm" id="seatTm">25:00</div><div class="bk" id="seatBk"></div><select class="hcsel" id="hcSeatSel" hidden aria-label="지금 읽는 한책읽기 일차"></select></div>
             <button class="btn" id="lampBtn" type="button">🕯 독서등</button><button class="btn" id="standUp" type="button">그냥 일어나기</button>
     </div>
   </div>
@@ -273,6 +276,7 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
     <p id="doneBook"></p>
     <p class="donen" id="doneN" hidden></p>
     <p class="donen" id="hcNote" hidden style="color:#f0b45c"></p>
+    <select class="hcsel" id="hcDoneSel" hidden aria-label="한 줄을 남길 한책읽기 일차"></select>
     <textarea id="doneLine" maxlength="120" placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)"></textarea>
     <div class="row"><button class="btn" id="skip" type="button">그냥 일어나기</button><button class="btn solid" id="post" type="button">한 줄 벽에 붙이기</button></div>
   </div>
@@ -607,7 +611,7 @@ function sitAt(d,until){if(d.by){tick(`${d.by.n}님이 읽고 있는 책상이�
   store.set("seojae-seat",{i:desks.indexOf(d),until:player.until,carry:player.carry,me:me.n,nick});lampStart();
   $("seatBk").textContent=player.carry?`『${player.carry}』 읽는 중`:"자기 책 읽는 중";$("seat").hidden=false;$("hudBot").hidden=true;
   tick(`<span>${nick||me.n}</span>님이 앉자 책상 등이 켜졌어요.`);if(HANB!==null&&hanOn()){if(hcStat)hcSeatNote();else hcFetch().then(hcSeatNote)}}
-function stand(){store.set("seojae-seat",null);lampEnd();const d=player.sitting;if(!d)return;d.by=null;player.sitting=null;player.x=d.x+.5;player.y=d.y+1.5;$("seat").hidden=true;$("hudBot").hidden=false}
+function stand(){store.set("seojae-seat",null);lampEnd();const d=player.sitting;if(!d)return;d.by=null;player.sitting=null;player.x=d.x+.5;player.y=d.y+1.5;$("seat").hidden=true;$("hcSeatSel").hidden=true;$("hudBot").hidden=false}
 const sess={done:0,lines:0};
 let leaving=false;
 function leave(){if(leaving||!player.active)return;if(player.sitting){api("/stand");stand()}leaving=true;ev("나감");player.carry=null;keys.clear();
@@ -620,6 +624,8 @@ function bye(){leaving=false;player.active=false;player.path=[];
 function finish(){$("doneN").hidden=true;const cb=player.carry;if(API&&nick)setTimeout(()=>fetchMe().then(m=>{if(m&&m.total&&!$("vDone").hidden){const pc=MEET&&cb===MEET.t?prepCount(m.reads):0;
   $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;hcPrep(cb);$("vDone").hidden=false;$("doneLine").focus()}
 $("standUp").onclick=()=>{api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
+$("hcDoneSel").onchange=e=>hcPick(+e.target.value);
+$("hcSeatSel").onchange=e=>{hcSetSel(+e.target.value);ev("한책 일차 고름")};
 $("post").onclick=()=>{const v=$("doneLine").value.trim();if(hcDay&&v){hcPost(v);return}if(hcDay&&!v){$("hcNote").textContent=`🧱 한 줄을 적어야 ${hcDay}일차 벽돌이 돼요. 짧아도 괜찮아요.`;$("hcNote").hidden=false;$("doneLine").focus();return}$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
   if(v){sess.lines++;if(API&&nick){pendingLines.unshift({x:v,n:nick,b,mine:true});api("/line",{x:v,book:b}).then(()=>setTimeout(poll,500))}else{wall.unshift({x:v,n:me.n,b,mine:true});save()}ev("한 줄 남김");tick("한 줄을 들고 왼쪽 한 줄 벽으로 가서 붙였어요.");goTo(2,7,()=>{openWall()})}else tick("자리에서 일어났어요.")};
 $("skip").onclick=()=>{if(hcDay&&!hcSkipAsk){hcSkipAsk=true;$("hcNote").textContent=`한 줄을 남기지 않으면 오늘 ${hcDay}일차 벽돌이 비어요. ${+HAN.to.slice(5,7)}/${+HAN.to.slice(8)}까지 🧱 한책 기록에서 남길 수 있어요. 그래도 일어나시려면 한 번 더 눌러 주세요.`;$("hcNote").hidden=false;$("skip").textContent="네, 그냥 일어날게요";return}hcReset();$("vDone").hidden=true;stand();tick("자리에서 일어났어요. 등이 꺼졌어요.");setTimeout(askTree,300)};
@@ -631,34 +637,42 @@ const HCD="hc-draft-"+HAN.gi;
 function hcDraft(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(HCD)||"null");if(v===null)localStorage.removeItem(HCD);else localStorage.setItem(HCD,JSON.stringify(v))}catch(e){return null}}
 function hcFetch(){if(!API||!nick)return Promise.resolve(null);return fetch(API+"/hc?gi="+HAN.gi+"&who="+encodeURIComponent(nick),{cache:"no-store"}).then(r=>r.json()).then(r=>{if(r&&!r.error){hcStat=r;return r}return null}).catch(()=>null)}
 function hcToday(r){if(!r)return null;const c=r.cfg,td=r.today,mine=new Set((r.mine||[]).map(m=>m.d));const cur=c.sch.find(s=>s[1]===td);const miss=td<c.start||td>c.end?[]:c.sch.filter(s=>s[1]<=td&&!mine.has(s[0]));return{c,td,cur,done:cur&&mine.has(cur[0]),miss}}
+// 12/31 에스파다 "그날 들어왔다고 꼭 그날 일차는 아님, 밀릴 수 있음 → 읽는 장을 일정에서 고르게, 다만 그날 이전 일정만(미리 읽기는 안 됨)"
+// 고를 수 있는 일차 = 날짜가 오늘까지인 것만. 처음 고른 값 = 아직 안 남긴 가장 앞 일차(이어서 읽을 차례), 다 남겼으면 오늘 일차
+let hcSel=null;   // 이번에 들어와서 고른 일차(고르지 않았으면 이어서 읽을 차례)
+function hcDays(r){if(!r)return[];const c=r.cfg,td=r.today;if(td<c.start||td>c.end)return[];return c.sch.filter(s=>s[1]<=td)}
+function hcDefault(r){const t=hcToday(r);if(!t)return null;const ok=hcDays(r).map(s=>s[0]);if(hcSel&&ok.includes(hcSel))return hcSel;return t.miss.length?t.miss[0][0]:(t.cur?t.cur[0]:(ok.length?ok[ok.length-1]:null))}
+function hcFill(sel,r){const days=hcDays(r),mine=new Set(((r&&r.mine)||[]).map(m=>m.d)),td=r&&r.today;sel.innerHTML="";
+  days.forEach(s=>{const o=document.createElement("option");o.value=s[0];o.textContent=`${s[0]}일차 · ${s[2]} (${+s[1].slice(5,7)}/${+s[1].slice(8)})`+(mine.has(s[0])?" ✓":"")+(s[1]===td?" · 오늘":"");sel.appendChild(o)});
+  const d=hcDefault(r);if(d)sel.value=d;sel.hidden=!days.length;return d}
+function hcSetSel(d){hcSel=d}
 function hcHint(){if(HANB===null)return;
   if(!API||!nick){setTimeout(()=>tick(`⚠ <span>닉네임 없이</span> 들어오셨어요. 이대로 읽으면 한책읽기 기록이 남지 않아요. 나갔다가 닉네임으로 다시 들어오시거나, 다 읽은 뒤 🧱 한책 기록에서 닉네임을 적고 한 줄을 남겨 주세요.`),60);return}
   hcFetch().then(r=>{const t=hcToday(r);if(!t)return;
     if(t.td<t.c.start){tick(`『${HAN.t}』을(를) 들었어요. 한책읽기는 ${+t.c.start.slice(5,7)}/${+t.c.start.slice(8)}에 시작해요. 그날부터 25분 뒤 한 줄이 벽돌이 돼요.`);return}
     if(t.td>t.c.end)return;
-    if(t.cur&&!t.done){tick(`🧱 오늘 <span>${t.cur[0]}일차</span> · ${t.cur[2]}. 25분을 채우면 한 줄 창이 열리고, 그 한 줄이 벽돌이 돼요.`+(t.miss.length>1?` 밀린 일차도 ${t.miss.length-1}개 있어요.`:""));return}
-    if(t.done)tick(`🧱 오늘 ${t.cur[0]}일차 벽돌은 <span>이미 끼워졌어요 ✓</span>`+(t.miss.length?` 밀린 일차 ${t.miss.length}개는 25분 뒤 이어서 남길 수 있어요.`:" 편하게 읽고 가세요."));
-    else tick(t.miss.length?`🧱 오늘은 새 장이 없어요. 밀린 일차 ${t.miss.length}개 — 25분 뒤 가장 최근 것부터 남길 수 있어요.`:"🧱 오늘은 새 장이 없고 밀린 한 줄도 없어요. 편하게 읽고 가세요.")})}
+    const d=hcDefault(r),s=t.c.sch.find(x=>x[0]===d);if(!s){tick("🧱 아직 읽을 일차가 없어요.");return}
+    tick(`🧱 지금 읽을 차례: <span>${s[0]}일차</span> · ${s[2]}`+(t.cur&&t.cur[0]!==s[0]?` (오늘은 ${t.cur[0]}일차예요)`:"")+`. 다른 장을 읽으시면 앉은 뒤 아래 칸에서 고르세요. 오늘 날짜까지의 장만 고를 수 있어요. 25분 뒤 그 장의 한 줄이 벽돌이 돼요.`)})}
 function hcSeatNote(){if(HANB===null||!hanOn())return;
-  if(player.carry===HAN.t){const t=hcToday(hcStat);if(t&&t.cur)$("seatBk").textContent=`🧱 한책읽기 ${t.cur[0]}일차 · 『${HAN.t}』 읽는 중`+(t.done?" (오늘 벽돌 ✓)":"");else $("seatBk").textContent=`🧱 한책읽기 · 『${HAN.t}』 읽는 중`;return}
+  if(player.carry===HAN.t){const d=hcFill($("hcSeatSel"),hcStat);$("seatBk").textContent=d?`🧱 한책읽기 · 『${HAN.t}』 지금 읽는 장 ↓`:`🧱 한책읽기 · 『${HAN.t}』 읽는 중`;return}
   const t=hcToday(hcStat);if(nick&&hcStat&&hcStat.member&&t&&t.miss.length)tick(`🧱 한책읽기 중이라면 <span>『${HAN.t}』</span>을(를) 들고 앉아야 25분 뒤 한책 한 줄 창이 열려요(한책읽기 문 위 금빛 서가). 이 책으로 읽고 🧱 한책 기록에서 한 줄을 남겨도 똑같이 벽돌이 돼요.`)}
 function hcRetry(){if(HANB===null||!API||!nick)return;const dr=hcDraft();
   hcFetch().then(r=>{
     if(dr&&dr.who===nick){fetch(API+"/hc/line",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({who:nick,dev,gi:HAN.gi,d:dr.d,x:dr.x})}).then(x=>x.json()).then(x=>{if(x&&x.ok){hcDraft(null);tick(`🧱 지난번에 보내지 못한 <span>${dr.d}일차</span> 한 줄을 이제 보냈어요. 벽돌이 끼워졌어요 ✓`);hcFetch()}}).catch(()=>{});return}
     const t=hcToday(r);if(r&&r.member&&t&&t.miss.length&&t.td>=t.c.start)setTimeout(()=>tick(`🧱 한책읽기 밀린 한 줄 <span>${t.miss.length}개</span> — ${+t.c.end.slice(5,7)}/${+t.c.end.slice(8)}까지 남기면 수료에 똑같이 세어요.`),9000)})}
-function hcReset(){hcDay=null;hcSkipAsk=false;$("skip").textContent="그냥 일어나기";$("post").textContent="한 줄 벽에 붙이기";$("doneLine").placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)";$("hcNote").hidden=true}
+function hcReset(){hcDay=null;$("hcDoneSel").hidden=true;hcSkipAsk=false;$("skip").textContent="그냥 일어나기";$("post").textContent="한 줄 벽에 붙이기";$("doneLine").placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)";$("hcNote").hidden=true}
 function hcPrep(cb){hcReset();if(HANB===null||cb!==HAN.t)return;const note=t=>{$("hcNote").textContent=t;$("hcNote").hidden=false};
   if(!API||!nick){note("닉네임으로 들어오면 이 한 줄이 한책읽기 기록(아치)에 쌓여요.");return}
   hcFetch().then(r=>{if(!r||$("vDone").hidden)return;const c=r.cfg,td=r.today,mine=new Set((r.mine||[]).map(m=>m.d));
     if(td<c.start){note(`한책읽기는 ${+c.start.slice(5,7)}/${+c.start.slice(8)}에 시작해요. 그날부터 이 한 줄이 한책읽기 기록에 쌓여요.`);return}
     if(td>c.end)return;
-    const cur=c.sch.find(s=>s[1]===td),miss=c.sch.filter(s=>s[1]<=td&&!mine.has(s[0]));const pick=cur&&!mine.has(cur[0])?cur:miss[miss.length-1];
-    if(!pick){note(cur?`${cur[0]}일차 한 줄은 이미 남겼어요. 고치려면 🧱 한책 기록에서.`:"오늘은 새 장이 없어요. 밀린 한 줄도 없어요.");return}
-    hcDay=pick[0];$("post").textContent=`한책읽기 ${pick[0]}일차 한 줄 남기기`;$("doneLine").placeholder=`${pick[2]} — 마음에 남은 문장이나 생각 한 줄`;
-    note(`🧱 한책읽기 ${pick[0]}일차 · ${pick[2]}`+(pick[1]<td?" (늦게 남기기)":""))}).catch(()=>{})}
+    const d=hcFill($("hcDoneSel"),r);if(!d){note("아직 남길 수 있는 일차가 없어요.");return}hcPick(d,r)}).catch(()=>{})}
+function hcPick(d,r){r=r||hcStat;const s=r.cfg.sch.find(x=>x[0]===d);if(!s)return;const done=(r.mine||[]).some(m=>m.d===d);hcDay=d;hcSetSel(d);
+  $("post").textContent=`한책읽기 ${d}일차 한 줄 ${done?"고치기":"남기기"}`;$("doneLine").placeholder=`${s[2]} — 마음에 남은 문장이나 생각 한 줄`;
+  $("hcNote").textContent=`🧱 어느 장을 읽으셨나요? 아래에서 고르세요(오늘 날짜까지만).`+(done?` ${d}일차는 이미 남겼어요 — 남기면 고쳐져요.`:s[1]<r.today?" 늦게 남겨도 수료에 똑같이 세어요.":"");$("hcNote").hidden=false}
 function hcPost(v){const d=hcDay;$("post").disabled=true;hcDraft({who:nick,d,x:v,t:Date.now()});   // 보내기 전에 이 폰에 먼저 보관
   fetch(API+"/hc/line",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({who:nick,dev,gi:HAN.gi,d,x:v})}).then(r=>r.json()).then(r=>{
-    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");$("vDone").hidden=true;stand();sess.lines++;ev("한책 한 줄 남김");hcReset();
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");$("vDone").hidden=true;stand();sess.lines++;ev("한책 한 줄 남김");hcReset();hcSel=null;
     tick(`<span>${d}일차</span> 한 줄을 보냈어요. 서버에 잘 들어갔는지 확인하는 중…`);
     return hcFetch().then(s=>{const ok=s&&(s.mine||[]).some(m=>m.d===d);if(ok)hcDraft(null);
       tick(ok?`🧱 <span>${d}일차</span> 벽돌이 아치에 끼워졌어요 ✓ 서버에 저장된 것까지 확인했어요.`:`<span>${d}일차</span> 한 줄을 보냈는데 확인이 늦어요. 이 폰에 보관해 두었으니 다음에 들어오면 다시 확인해요.`);setTimeout(openHan,600)})})
