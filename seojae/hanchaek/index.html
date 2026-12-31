@@ -155,7 +155,8 @@ h1{font-size:clamp(20px,2.6vw,28px)}
 </div>
 <p class="ticker" id="tick" aria-live="polite"></p>
 
-<p class="note">누구나 앉아 읽고 한 줄을 남길 수 있어요. 완독증은 한책읽기를 신청하신 분 기준으로 셉니다. 한 줄은 일차마다 하나(고치면 덮어써요), 다른 분 한 줄은 내가 그 일차에 남긴 뒤에 보여요. 줌 출석은 방장이 장부에서 끼워요.</p>
+<p class="note" id="draftBar" hidden style="color:var(--lamp)"></p>
+<p class="note">누구나 앉아 읽고 한 줄을 남길 수 있어요. 완독증은 한책읽기를 신청하신 분 기준으로 셉니다. 한 줄은 일차마다 하나(고치면 덮어써요), 다른 분 한 줄은 내가 그 일차에 남긴 뒤에 보여요. 줌 출석은 방장이 장부에서 끼워요. 기록이 안 남은 것 같으면 톡방에 '한책 ○일차 + 한 줄'을 남겨 주세요. 방장이 장부에서 넣어 드려요.</p>
 </div>
 
 <div class="veil" id="vArch" hidden>
@@ -377,13 +378,21 @@ $("wGo").onclick=()=>{
   const x=$("line").value.trim();if(!x){$("line").focus();return}
   if(busy)return;busy=true;$("wGo").disabled=true;
   const d=editing,had=!!S.mine[d];
+  draftSet({who:WHO,d,x,t:Date.now()});   // 12/31 보내기 전에 이 폰에 먼저 보관
   apiPost("/hc/line",{who:WHO,dev:DEV,gi:GI,d,x}).then(r=>{
-    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");
+    if(!r||r.error)throw new Error(r&&r.error||"응답 없음");draftSet(null);$("draftBar").hidden=true;
     $("vWrite").hidden=true;lastAdded=had?null:d;ev(had?"한 줄 고침":"한 줄 남김");
     tick(had?`${d}일차 한 줄을 고쳤어요.`:`<span>${d}일차</span> 벽돌을 아치에 끼웠어요. 그날의 벽이 열렸어요.`);
     return load().then(()=>openWall(d));
-  }).catch(e=>{$("wErr").textContent="남기지 못했어요: "+(e.message||e);$("wErr").hidden=false}).finally(()=>{busy=false;$("wGo").disabled=false});
+  }).catch(e=>{$("wErr").innerHTML="⚠ 지금은 보내지 못했어요 ("+esc(e.message||e)+"). 쓰신 한 줄은 <b>이 폰에 보관</b>했어요. 다시 누르거나 다음에 들어오면 저절로 다시 보내요. 그래도 안 되면 톡방에 '한책 "+d+"일차 + 이 한 줄'을 남겨 주세요. 방장이 넣어 드려요.";$("wErr").hidden=false}).finally(()=>{busy=false;$("wGo").disabled=false});
 };
+// 12/31 보내지 못한 한 줄: 서재·기록장이 같이 쓰는 보관함(hc-draft-기수). 들어오면 저절로 다시 보냄
+function draftGet(){try{return JSON.parse(localStorage.getItem("hc-draft-"+GI)||"null")}catch(e){return null}}
+function draftSet(v){try{v?localStorage.setItem("hc-draft-"+GI,JSON.stringify(v)):localStorage.removeItem("hc-draft-"+GI)}catch(e){}}
+function draftRetry(){const dr=draftGet();if(!dr||!WHO||dr.who!==WHO)return;
+  $("draftBar").textContent=`🧱 보내지 못한 ${dr.d}일차 한 줄이 이 폰에 있어요. 다시 보내는 중…`;$("draftBar").hidden=false;
+  apiPost("/hc/line",{who:WHO,dev:DEV,gi:GI,d:dr.d,x:dr.x}).then(r=>{if(!r||r.error)throw new Error(r&&r.error||"응답 없음");draftSet(null);$("draftBar").textContent=`🧱 ${dr.d}일차 한 줄을 이제 보냈어요. 벽돌이 끼워졌어요 ✓`;return load()})
+  .catch(e=>{$("draftBar").textContent=`⚠ ${dr.d}일차 한 줄을 아직 못 보냈어요 (${e.message||e}). 이 폰에 그대로 있어요. 톡방에 남겨 주시면 방장이 넣어 드려요.`})}
 function openWall(d){
   const s=READ.find(x=>x.d===d)||todayRead()||[...READ].reverse().find(x=>x.date<=today());if(!s)return;d=s.d;
   $("lT").textContent=`그날의 벽 · ${d}일차`;$("lS").textContent=s.t;$("wall").innerHTML="";$("vWall").hidden=false;$("lNo").focus();
@@ -421,7 +430,7 @@ $("cNo").onclick=()=>{$("vCert").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["vWrite","vWall","vCert","vArch","vSch"].forEach(i=>$(i).hidden=true)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&C)load()});
 
-load();
+load().then(draftRetry);
 document.fonts&&document.fonts.ready.then(()=>draw());
 ev("방 열림");
 }

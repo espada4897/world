@@ -65,6 +65,16 @@ ul.lines small{color:var(--dim)}
       <div class="box" style="margin-top:8px"><table id="tbl"></table></div>
     </div>
     <div>
+      <h2>한 줄 대신 넣기</h2>
+      <p>기록이 안 남았다고 톡방에 알려 주신 분 것을 여기서 넣어요. 같은 일차에 이미 있으면 덮어써요. 그날 것으로 셉니다.</p>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+        <input id="aWho" placeholder="닉네임" aria-label="닉네임" style="width:9em">
+        <input id="aD" type="number" min="1" placeholder="일차" aria-label="일차" style="width:5em">
+        <input id="aX" placeholder="한 줄" aria-label="한 줄" maxlength="120" style="flex:1;min-width:12em">
+        <button id="aGo" type="button">넣기</button>
+      </div>
+    </div>
+    <div>
       <h2>오늘 일차 한 줄</h2>
       <ul class="lines" id="lines"></ul>
     </div>
@@ -124,6 +134,7 @@ function render(){
 }
 $("kf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();load()};
 $("onlyMem").onchange=()=>render();
+$("aGo").onclick=()=>{const who=$("aWho").value.trim(),d=parseInt($("aD").value,10),x=$("aX").value.trim();if(!who||!d||!x){$("msg").textContent="닉네임·일차·한 줄을 모두 적어 주세요";return}$("aGo").disabled=true;post({line:{who,d,x}}).then(r=>{$("msg").textContent=r.error?r.error:`${who}님 ${d}일차 한 줄을 넣었어요`;if(!r.error){$("aX").value="";load()}}).catch(e=>{$("msg").textContent="못 넣었어요: "+(e.message||e)}).finally(()=>{$("aGo").disabled=false})};
 $("memSave").onclick=()=>{const list=$("mem").value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);post({members:list}).then(r=>{$("msg").textContent=r.error?r.error:`신청자 ${r.members}명 저장했어요.`;$("mem").blur();load()})};
 $("tbl").addEventListener("click",e=>{const b=e.target.closest("button[data-z]");if(!b)return;b.disabled=true;post({zoom:{who:b.dataset.w,z:b.dataset.z,on:b.dataset.on==="1"}}).then(r=>{if(r.error)$("msg").textContent=r.error;load()})});
 $("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("post").value).then(()=>{$("msg").textContent="복사했어요."})};
