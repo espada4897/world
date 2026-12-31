@@ -381,7 +381,7 @@ const API=(window.SEOJAE_API||"").replace(/\/$/,""), MEMBERS=window.SEOJAE_MEMBE
 let dev=store.get("seojae-dev");if(!dev){dev=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set("seojae-dev",dev)}
 let nick=store.get("seojae-who"); // null=아직 안 고름, ""=이름 없이
 let remote={now:[],today:[],wall:[]}, pendingLines=[], firstPoll=true;
-function api(p,b){if(!API||!nick||!me)return Promise.resolve(null);return fetch(API+p,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(Object.assign({who:nick,dev,ch:me.n},b||{}))}).then(r=>r.json()).catch(()=>null)}
+function api(p,b){if(!API||!nick||!me)return Promise.resolve(null);return fetch(API+p,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(Object.assign({who:nick,dev,ch:""},b||{}))}).then(r=>r.json()).catch(()=>null)}
 
 /* ---------- 지도 ---------- */
 const T=16, MW=32, MH=28;
@@ -560,7 +560,7 @@ function render(now){
   for(const key in shelfBook){const[sx,sy]=key.split(",").map(Number);if(Math.abs(player.y-(sy+.5))<2.2&&player.y>15){ctx.textAlign=sx===12?"left":"right";const[px,py]=scr((sx===12?sx+1:sx)*T,(sy+.8)*T);ctx.font=`11px ${FONT}`;ctx.fillStyle=BOOKS[shelfBook[key]].c;ctx.fillText("『"+BOOKS[shelfBook[key]].t+"』",px+(sx===12?3:-3),py)}}
   ctx.textAlign="center";
   npcs.forEach(n=>n.real?label(n.n+" · "+(n.b==="자기 책"?n.b:"『"+n.b+"』")+(n.state==="sit"?" · "+fmt(n.left):""),n.x*T,(n.y-(n.state==="sit"?1:1.15))*T,"#f3d29a",12):label(n.n+(n.state==="sit"?" · "+fmt(n.left):""),n.x*T,(n.y-(n.state==="sit"?1:1.15))*T,"rgba(236,228,209,.78)",11));
-  if(player.active)label(me.n+(player.carry&&!player.sitting?" · 『"+player.carry+"』":""),player.x*T,(player.y-(player.sitting?1:1.15))*T,"#f0b45c",12);
+  if(player.active)label((nick||me.n)+(player.carry&&!player.sitting?" · 『"+player.carry+"』":""),player.x*T,(player.y-(player.sitting?1:1.15))*T,"#f0b45c",12);
 }
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 
@@ -606,7 +606,7 @@ function sitAt(d,until){if(d.by){tick(`${d.by.n}님이 읽고 있는 책상이�
   player.left=Math.max(0,(player.until-Date.now())/1000);
   store.set("seojae-seat",{i:desks.indexOf(d),until:player.until,carry:player.carry,me:me.n,nick});lampStart();
   $("seatBk").textContent=player.carry?`『${player.carry}』 읽는 중`:"자기 책 읽는 중";$("seat").hidden=false;$("hudBot").hidden=true;
-  tick(`<span>${me.n}</span>님이 앉자 책상 등이 켜졌어요.`)}
+  tick(`<span>${nick||me.n}</span>님이 앉자 책상 등이 켜졌어요.`)}
 function stand(){store.set("seojae-seat",null);lampEnd();const d=player.sitting;if(!d)return;d.by=null;player.sitting=null;player.x=d.x+.5;player.y=d.y+1.5;$("seat").hidden=true;$("hudBot").hidden=false}
 const sess={done:0,lines:0};
 let leaving=false;
@@ -616,12 +616,12 @@ function leave(){if(leaving||!player.active)return;if(player.sitting){api("/stan
 function bye(){leaving=false;player.active=false;player.path=[];
   const parts=[];if(sess.done)parts.push(`25분을 ${sess.done}번 마쳤어요`);if(sess.lines)parts.push(`한 줄을 ${sess.lines}개 남겼어요`);
   $("byeSum").textContent=parts.length?"오늘 밤 "+parts.join(", ")+".":"오늘은 서재를 둘러보고 가요.";
-  $("byeName").textContent=me.n;$("byeBinder").href="/binder/"+(nick?"?who="+encodeURIComponent(nick):"");$("byeBinder").onclick=()=>ev("바인더로 감");$("whoPill").textContent="문 밖";$("vBye").hidden=false;tick("서재 문을 닫고 나왔어요.")}
+  $("byeName").textContent=nick||me.n;$("byeBinder").href="/binder/"+(nick?"?who="+encodeURIComponent(nick):"");$("byeBinder").onclick=()=>ev("바인더로 감");$("whoPill").textContent="문 밖";$("vBye").hidden=false;tick("서재 문을 닫고 나왔어요.")}
 function finish(){$("doneN").hidden=true;const cb=player.carry;if(API&&nick)setTimeout(()=>fetchMe().then(m=>{if(m&&m.total&&!$("vDone").hidden){const pc=MEET&&cb===MEET.t?prepCount(m.reads):0;
   $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;hcPrep(cb);$("vDone").hidden=false;$("doneLine").focus()}
 $("standUp").onclick=()=>{api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
 $("post").onclick=()=>{const v=$("doneLine").value.trim();if(hcDay&&v){hcPost(v);return}$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
-  if(v){sess.lines++;if(API&&nick){pendingLines.unshift({x:v,n:nick+" ("+me.n+")",b,mine:true});api("/line",{x:v,book:b}).then(()=>setTimeout(poll,500))}else{wall.unshift({x:v,n:me.n,b,mine:true});save()}ev("한 줄 남김");tick("한 줄을 들고 왼쪽 한 줄 벽으로 가서 붙였어요.");goTo(2,7,()=>{openWall()})}else tick("자리에서 일어났어요.")};
+  if(v){sess.lines++;if(API&&nick){pendingLines.unshift({x:v,n:nick,b,mine:true});api("/line",{x:v,book:b}).then(()=>setTimeout(poll,500))}else{wall.unshift({x:v,n:me.n,b,mine:true});save()}ev("한 줄 남김");tick("한 줄을 들고 왼쪽 한 줄 벽으로 가서 붙였어요.");goTo(2,7,()=>{openWall()})}else tick("자리에서 일어났어요.")};
 $("skip").onclick=()=>{$("vDone").hidden=true;stand();tick("자리에서 일어났어요. 등이 꺼졌어요.");setTimeout(askTree,300)};
 
 // 12/30 『사피엔스』로 25분을 채우면: 오늘(또는 밀린) 일차가 있으면 한 줄 창이 한책읽기 한 줄로 바뀜 → 한책 서버(/hc/line), 남기면 한책읽기 방(기록장)이 열림
@@ -691,10 +691,10 @@ function tick(m){$("ticker").innerHTML=m}
 
 /* ---------- 들어오기 ---------- */
 function giveName(){const n=freeName();me={n:n.n,b:n.b};store.set("seojae-me",me);$("namedBig").textContent=n.n;$("namedFrom").textContent=`『${n.b}』에서 빌린 이름이에요. 오늘 밤만 이 이름으로 불려요.`}
-function setWhoPill(){$("whoPill").classList.add("me");$("whoPill").innerHTML="";const em=document.createElement("em");em.textContent=me.n;$("whoPill").append(em,document.createTextNode(nick?" · "+nick+" 📜":" · 등불 하나"))}
+function setWhoPill(){$("whoPill").classList.add("me");$("whoPill").innerHTML="";const em=document.createElement("em");em.textContent=nick||me.n;$("whoPill").append(em,document.createTextNode(nick?" 📜":" · 등불 하나"))}
 function enterRoom(){$("vNamed").hidden=true;$("outBtn").hidden=false;$("hanBtn").hidden=false;if(hanOn())hanArrow=performance.now()+30000;setWhoPill();
   player.active=true;ev("들어옴",1);api("/enter").then(()=>setTimeout(poll,500));player.x=16;player.y=27.4;cam.x=16*T;cam.y=26*T;
-  player.path=bfs(15,27,15,21,"me")||[];player.pending=()=>tick(`<span>${me.n}</span>님이 서재 복도에 들어왔어요. 양쪽 서가에서 책을 한 권 꺼내 들고, 위쪽 열람실로 가 보세요.`+(MEET?` <span>★</span> 입구 쪽 왼쪽 금빛 서가에 ${meetDay()} ${MEET.m} 모임 책 『${MEET.t}』이 있어요.`:"")+(HANB!==null?` <span>🧱</span> 왼쪽 한책읽기 문 바로 위 금빛 서가에 한책읽기 ${HAN.gi}기 책 『${HAN.t}』이 있어요.`:""));
+  player.path=bfs(15,27,15,21,"me")||[];player.pending=()=>tick(`<span>${nick||me.n}</span>님이 서재 복도에 들어왔어요. 양쪽 서가에서 책을 한 권 꺼내 들고, 위쪽 열람실로 가 보세요.`+(MEET?` <span>★</span> 입구 쪽 왼쪽 금빛 서가에 ${meetDay()} ${MEET.m} 모임 책 『${MEET.t}』이 있어요.`:"")+(HANB!==null?` <span>🧱</span> 왼쪽 한책읽기 문 바로 위 금빛 서가에 한책읽기 ${HAN.gi}기 책 『${HAN.t}』이 있어요.`:""));
   tick("등불을 들고 문으로 걸어 들어가는 중…")}
 function askWho(){const sv=$("whoSaved"),saved=nick||binderWho()||"";
   if(saved&&MEMBERS.includes(saved)){sv.textContent=saved+" 닉네임으로 들어가기";sv.hidden=false;sv.onclick=()=>pickWho(saved)}else sv.hidden=true;
@@ -702,7 +702,8 @@ function askWho(){const sv=$("whoSaved"),saved=nick||binderWho()||"";
   $("vWho").hidden=false}
 // 11/27 바인더와 닉네임 하나로: 같은 폰의 바인더 닉네임(맨 글자)을 읽고, 바인더가 아직 없으면 서재에서 고른 걸 넘겨 줌
 function binderWho(){try{return localStorage.getItem("chaekmisa-who")}catch(e){return null}}
-function pickWho(m){nick=m;store.set("seojae-who",m);try{if(!binderWho())localStorage.setItem("chaekmisa-who",m)}catch(e){}$("vWho").hidden=true;toName()}
+// 12/31 에스파다: 닉네임으로 들어오면 "오늘 밤 당신은" 이름 빌리기 창을 건너뜀(책 속 이름은 이름 없이 들어오는 분만). 서버용 이름(me)은 조용히 하나 둠
+function pickWho(m){nick=m;store.set("seojae-who",m);try{if(!binderWho())localStorage.setItem("chaekmisa-who",m)}catch(e){}$("vWho").hidden=true;if(!me)giveName();enterRoom()}
 $("whoNone").onclick=()=>{nick="";store.set("seojae-who","");$("vWho").hidden=true;toName()};
 $("open").onclick=()=>{$("vEnter").hidden=true;if(API&&MEMBERS.length)askWho();else toName()};
 function toName(){if(me){$("namedBig").textContent=me.n;$("namedFrom").textContent=`지난번에 빌린 이름이에요. 『${me.b}』에서.`}else giveName();$("vNamed").hidden=false;$("namedOk").focus()};
@@ -734,12 +735,12 @@ function applyState(st){if(!st||!Array.isArray(st.now))return;remote=st;const fi
     npcs.push(n)}
   if(retry)setTimeout(poll,4000);
   if(!$("vToday").hidden)drawToday()}
-function wallList(){const sv=(remote.wall||[]).map(o=>({x:o.x,n:o.who+(o.ch?" ("+o.ch+")":""),b:o.book,mine:!!nick&&o.who===nick}));
+function wallList(){const sv=(remote.wall||[]).map(o=>({x:o.x,n:o.who,b:o.book,mine:!!nick&&o.who===nick}));
   return pendingLines.filter(p=>!sv.some(s=>s.x===p.x)).concat(sv,wall)}
 function escH(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function bookTxt(b){return(!b||b==="내 책"||b==="자기 책")?"자기 책":"『"+escH(b)+"』"}
 function drawTodayWall(){const box=$("tWall");if(!box)return;
-  const sv=(remote.wall||[]).map(o=>({x:o.x,n:o.who+(o.ch?" ("+o.ch+")":""),b:o.book,mine:!!nick&&o.who===nick}));
+  const sv=(remote.wall||[]).map(o=>({x:o.x,n:o.who,b:o.book,mine:!!nick&&o.who===nick}));
   const real=pendingLines.filter(p=>!sv.some(s=>s.x===p.x)).concat(sv).slice(0,3);
   box.innerHTML="<h3>최근 한 줄</h3>";
   if(!real.length){box.insertAdjacentHTML("beforeend","<p>아직 회원이 남긴 한 줄이 없어요. 25분을 마치고 첫 줄을 남겨 보세요.</p>");return}
@@ -790,7 +791,7 @@ $("lampWake").onclick=async()=>{if(wakeWant){wakeOff();$("lampMsg").innerHTML=MS
   if(d.by&&d.by!=="me"){const k=npcs.indexOf(d.by);if(k>=0)npcs.splice(k,1);d.by=null}   // 처음 깔린 책 속 인물이 그 자리에 있으면 비켜 줌
   window.SEOJAE_RESUMED=true;$("vEnter").hidden=true;$("outBtn").hidden=false;setWhoPill();player.active=true;player.carry=s.carry||null;
   sitAt(d,s.until);cam.x=player.x*T;cam.y=player.y*T-8;ev("읽던 자리로 돌아옴");
-  tick(player.left>0?`다시 왔어요. <span>${me.n}</span>님이 읽던 자리 그대로예요.`:"다시 왔어요. 그사이 25분이 다 지났어요!")})();
+  tick(player.left>0?`다시 왔어요. <span>${nick||me.n}</span>님이 읽던 자리 그대로예요.`:"다시 왔어요. 그사이 25분이 다 지났어요!")})();
 /* ---------- 내 기록 (11/27) ---------- */
 function fetchMe(){if(!API||!nick)return Promise.resolve(null);return fetch(API+"/me?who="+encodeURIComponent(nick)).then(r=>r.ok?r.json():null).catch(()=>null)}
 const dkey=t=>new Date(t+9*3600e3).toISOString().slice(0,10);   // 한국 날짜
