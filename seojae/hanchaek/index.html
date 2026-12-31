@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한책읽기 방 · 책미사 밤의 서재</title>
+<title>한책 기록 · 책미사 밤의 서재</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
@@ -131,8 +131,8 @@ h1{font-size:clamp(20px,2.6vw,28px)}
 <div class="wrap">
 <header>
   <div>
-    <h1 id="h1">한책읽기 방</h1>
-    <p id="sub">밤의 서재 안의 방 하나 · 그날 범위에서 한 줄 → 벽돌 한 장 → 쐐기돌이 잠기면 수료</p>
+    <h1 id="h1">한책 기록</h1>
+    <p id="sub">읽기는 밤의 서재에서 · 그날 범위에서 한 줄 → 벽돌 한 장 → 쐐기돌이 잠기면 수료</p>
   </div>
   <p id="whoLbl"></p>
 </header>
@@ -267,21 +267,21 @@ function load(){
       SCH=C.sch.map(([d,date,t])=>({kind:"read",d,date,t})).concat(C.zoom.map(([d,date,t])=>({kind:"zoom",d,date,t})),C.rest.map(([date,t])=>({kind:"rest",d:null,date,t})))
         .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.kind==="rest")-(b.kind==="rest"));
       READ=SCH.filter(s=>s.kind==="read");
-      document.title=`한책읽기 ${GI}기 · ${C.book} 방 · 책미사 밤의 서재`;
-      $("h1").textContent=`한책읽기 ${GI}기 · ${C.book} 방`;
+      document.title=`한책 기록 · ${GI}기 ${C.book} · 책미사 밤의 서재`;
+      $("h1").textContent=`한책 기록 · ${GI}기 『${C.book}』`;
       $("schH").textContent=`${GI}기 일정`;
       $("schS").textContent=`${C.start.replaceAll("-",".")}(${WK[parse(C.start).getDay()]}) – ${md(C.end)} · 월·수·금 한 장씩 · 줌 ${zWhen()}`;
       $("archS").textContent=`일차마다 벽돌 한 장. 1차 줌은 금빛 돌, 2차 줌은 꼭대기 쐐기돌. ${C.need}일 + 줌 ${C.zoom.length}번이면 아치가 잠겨요.`;
       greet();
     }
     render();
-  }).catch(e=>{tick("방을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. ("+esc(e.message||e)+")");$("write").textContent="불러오지 못했어요";$("write").disabled=true});
+  }).catch(e=>{tick("한책 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. ("+esc(e.message||e)+")");$("write").textContent="불러오지 못했어요";$("write").disabled=true});
 }
 function greet(){
   if(!WHO)tick("어서 오세요. 누구나 앉아 읽고, 닉네임을 적으면 한 줄도 남길 수 있어요.");
   else if(!S.member)tick(`<span>${esc(WHO)}</span>님, 어서 오세요. 누구나 앉아 읽고 한 줄을 남길 수 있어요. 완독증은 ${GI}기 신청하신 분 기준으로 셉니다.`);
   else if(today()<C.start)tick(`<span>${esc(WHO)}</span>님, ${GI}기 신청 고마워요. ${fmt(C.start)}부터 여기서 한 줄을 남겨요.`);
-  else tick(`<span>${esc(WHO)}</span>님, 한책읽기 방이에요. 칠판에 오늘 범위가 있어요.`);
+  else tick(`<span>${esc(WHO)}</span>님, 한책 기록이에요. 칠판에 오늘 범위가 있어요.`);
   $("whoLbl").textContent=WHO?(S.member?`${WHO} · ${GI}기 신청`:WHO):"닉네임 없이";
 }
 
