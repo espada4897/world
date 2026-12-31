@@ -272,13 +272,13 @@ header p{margin:2px 0 0;color:var(--dim);font-size:14px}
 </div>
 <div class="veil" id="vDone" hidden>
   <div class="card">
-    <h2>25분 다 읽었어요</h2>
+    <h2 id="doneH">25분 다 읽었어요</h2>
     <p id="doneBook"></p>
     <p class="donen" id="doneN" hidden></p>
     <p class="donen" id="hcNote" hidden style="color:#f0b45c"></p>
     <select class="hcsel" id="hcDoneSel" hidden aria-label="한 줄을 남길 한책읽기 일차"></select>
     <textarea id="doneLine" maxlength="120" placeholder="남기고 싶은 한 줄 (내 말도, 책 속 문장도 좋아요)"></textarea>
-    <div class="row"><button class="btn" id="skip" type="button">그냥 일어나기</button><button class="btn solid" id="post" type="button">한 줄 벽에 붙이기</button></div>
+    <div class="row"><button class="btn" id="skip" type="button">그냥 일어나기</button><button class="btn" id="more" type="button">⏳ 25분 더 읽기</button><button class="btn solid" id="post" type="button">한 줄 벽에 붙이기</button></div>
   </div>
 </div>
 <div class="veil" id="vWall" hidden>
@@ -606,12 +606,12 @@ function nextLeg(n){const[tx,ty]=n.plan[0];n.path=bfs(Math.floor(n.x),Math.floor
 function goTo(tx,ty,then){if(player.sitting)return;const p=bfs(Math.floor(player.x),Math.floor(player.y),tx,ty,"me");if(!p){tick("거기로는 갈 수 없어요.");return}player.path=p;player.pending=then||null;if(!p.length&&then){player.pending=null;then()}}
 function sitAt(d,until){if(d.by){tick(`${d.by.n}님이 읽고 있는 책상이에요.`);return}
   d.by="me";const p=seatPos(d);player.x=p.x;player.y=p.y;player.path=[];player.sitting=d;
-  if(until){player.until=until}else{player.until=Date.now()+READ*1000;ev("앉음");api("/sit",{book:player.carry||"내 책"})}
+  if(until){player.until=until}else{player.until=Date.now()+READ*1000;player.started=Date.now();player.ext=0;ev("앉음");api("/sit",{book:player.carry||"내 책"})}
   player.left=Math.max(0,(player.until-Date.now())/1000);
-  store.set("seojae-seat",{i:desks.indexOf(d),until:player.until,carry:player.carry,me:me.n,nick});lampStart();
+  seatSave(d);lampStart();
   $("seatBk").textContent=player.carry?`『${player.carry}』 읽는 중`:"자기 책 읽는 중";$("seat").hidden=false;$("hudBot").hidden=true;
   tick(`<span>${nick||me.n}</span>님이 앉자 책상 등이 켜졌어요.`);if(HANB!==null&&hanOn()){if(hcStat)hcSeatNote();else hcFetch().then(hcSeatNote)}}
-function stand(){store.set("seojae-seat",null);lampEnd();const d=player.sitting;if(!d)return;d.by=null;player.sitting=null;player.x=d.x+.5;player.y=d.y+1.5;$("seat").hidden=true;$("hcSeatSel").hidden=true;$("hudBot").hidden=false}
+function stand(){store.set("seojae-seat",null);player.ext=0;player.started=0;lampEnd();const d=player.sitting;if(!d)return;d.by=null;player.sitting=null;player.x=d.x+.5;player.y=d.y+1.5;$("seat").hidden=true;$("hcSeatSel").hidden=true;$("hudBot").hidden=false}
 const sess={done:0,lines:0};
 let leaving=false;
 function leave(){if(leaving||!player.active)return;if(player.sitting){api("/stand");stand()}leaving=true;ev("나감");player.carry=null;keys.clear();
@@ -622,8 +622,17 @@ function bye(){leaving=false;player.active=false;player.path=[];
   $("byeSum").textContent=parts.length?"오늘 밤 "+parts.join(", ")+".":"오늘은 서재를 둘러보고 가요.";
   $("byeName").textContent=nick||me.n;$("byeBinder").href="/binder/"+(nick?"?who="+encodeURIComponent(nick):"");$("byeBinder").onclick=()=>ev("바인더로 감");$("whoPill").textContent="문 밖";$("vBye").hidden=false;tick("서재 문을 닫고 나왔어요.")}
 function finish(){$("doneN").hidden=true;const cb=player.carry;if(API&&nick)setTimeout(()=>fetchMe().then(m=>{if(m&&m.total&&!$("vDone").hidden){const pc=MEET&&cb===MEET.t?prepCount(m.reads):0;
-  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";$("doneLine").value="";xAsk=xCanHang()&&!!API&&!!nick;hcPrep(cb);$("vDone").hidden=false;$("doneLine").focus()}
-$("standUp").onclick=()=>{api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
+  $("doneN").innerHTML=`${m.total}번째 25분이에요 · 이번 달 ${m.month}번`+(pc?`<br>★ ${meetDay()} ${escH(MEET.m)} 모임 카드에 별 ${"★".repeat(Math.min(5,pc))} (${pc}번째)`:"");$("doneN").hidden=false}}),900);store.set("seojae-seat",null);lampEnd();chime();document.title="✔ 25분 다 읽었어요 · 밤의 서재";sess.done++;api("/done",{book:player.carry||"내 책"}).then(()=>setTimeout(poll,500));ev("25분 마침");$("doneBook").textContent=player.carry?`『${player.carry}』을(를) 읽었어요.`:"자기 책을 읽었어요.";if(!player.ext)$("doneLine").value="";$("doneH").textContent=player.ext?`${READ/60*(player.ext+1)}분 다 읽었어요`:"25분 다 읽었어요";$("more").hidden=false;xAsk=xCanHang()&&!!API&&!!nick;hcPrep(cb);$("vDone").hidden=false;$("doneLine").focus()}
+$("standUp").onclick=()=>{if(player.sitting&&player.ext>0){earlyDone();return}api("/stand");stand();tick("자리에서 일어났어요. 등이 꺼졌어요.")};
+// 12/31 에스파다 "25분이 지나도 25분 단위로 연장, 연장 중 그만 읽고 싶으면 일어나기 → 그때까지 시간을 세고 한 줄 남기기로"
+function readMin(){return Math.max(1,Math.round((Date.now()-(player.started||Date.now()))/60000))}
+function seatSave(d){store.set("seojae-seat",{i:desks.indexOf(d||player.sitting),until:player.until,carry:player.carry,me:me.n,nick,started:player.started,ext:player.ext||0})}
+function earlyDone(){api("/stand");store.set("seojae-seat",null);lampEnd();const m=readMin();ev("연장 중 그만 읽음");
+  $("doneH").textContent=`${m}분 읽었어요`;$("doneBook").textContent=(player.carry?`『${player.carry}』을(를)`:"자기 책을")+` 모두 ${m}분 읽었어요. (25분 ${player.ext}번 + 연장 ${m-READ/60*player.ext>0?m-READ/60*player.ext:0}분)`;
+  $("doneN").hidden=true;$("more").hidden=true;xAsk=false;hcPrep(player.carry);$("vDone").hidden=false;$("doneLine").focus()}
+$("more").onclick=()=>{if(!player.sitting)return;player.ext=(player.ext||0)+1;player.until=Date.now()+READ*1000;player.left=READ;hcReset();$("vDone").hidden=true;
+  api("/sit",{book:player.carry||"내 책"});seatSave();lampStart();ev("25분 연장");
+  tick(`⏳ 25분 더 읽어요. 지금까지 <span>${readMin()}분</span>. 그만 읽고 싶으면 아래 '그만 읽고 한 줄 남기기'를 누르세요. 그때까지 읽은 시간을 세어 드려요.`)};
 $("hcDoneSel").onchange=e=>hcPick(+e.target.value);
 $("hcSeatSel").onchange=e=>{hcSetSel(+e.target.value);ev("한책 일차 고름")};
 $("post").onclick=()=>{const v=$("doneLine").value.trim();if(hcDay&&v){hcPost(v);return}if(hcDay&&!v){$("hcNote").textContent=`🧱 한 줄을 적어야 ${hcDay}일차 벽돌이 돼요. 짧아도 괜찮아요.`;$("hcNote").hidden=false;$("doneLine").focus();return}$("vDone").hidden=true;const b=player.carry||"내 책";stand();if(!v)setTimeout(askTree,300);
@@ -827,7 +836,7 @@ $("lampWake").onclick=async()=>{if(wakeWant){wakeOff();$("lampMsg").innerHTML=MS
   if(!me||s.me!==me.n||s.nick!==nick||Date.now()>s.until+50*60e3){store.set("seojae-seat",null);return}
   const d=desks[s.i];if(!d){store.set("seojae-seat",null);return}
   if(d.by&&d.by!=="me"){const k=npcs.indexOf(d.by);if(k>=0)npcs.splice(k,1);d.by=null}   // 처음 깔린 책 속 인물이 그 자리에 있으면 비켜 줌
-  window.SEOJAE_RESUMED=true;$("vEnter").hidden=true;$("outBtn").hidden=false;setWhoPill();player.active=true;player.carry=s.carry||null;
+  window.SEOJAE_RESUMED=true;$("vEnter").hidden=true;$("outBtn").hidden=false;setWhoPill();player.active=true;player.carry=s.carry||null;player.started=s.started||(s.until-READ*1000);player.ext=s.ext||0;
   sitAt(d,s.until);cam.x=player.x*T;cam.y=player.y*T-8;ev("읽던 자리로 돌아옴");
   tick(player.left>0?`다시 왔어요. <span>${nick||me.n}</span>님이 읽던 자리 그대로예요.`:"다시 왔어요. 그사이 25분이 다 지났어요!")})();
 /* ---------- 내 기록 (11/27) ---------- */
@@ -953,7 +962,7 @@ resize();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render(now);refreshAct();
   updatePill();
-  if(player.sitting){const tm=fmt(Math.ceil(player.left));$("seatTm").textContent=tm;if(!$("lamp").hidden)$("lampTm").textContent=tm}
+  if(player.sitting){const tm=fmt(Math.ceil(player.left));$("seatTm").textContent=tm;if(!$("lamp").hidden)$("lampTm").textContent=tm;const sl=player.ext>0?`그만 읽고 한 줄 남기기 (${readMin()}분)`:"그냥 일어나기";if($("standUp").textContent!==sl)$("standUp").textContent=sl}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 })();
